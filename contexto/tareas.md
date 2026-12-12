@@ -12,8 +12,9 @@
 - [ ] Confirmar cable USB-C a USB-A de datos y decidir el driver libusb para FEL en Windows (justificar antes de instalar)
 - [x] Clonar `d1s-melis-tools` en `repos/` y revisar sus scripts antes de ejecutar nada (release v0.7.0 Windows, hash verificado)
 - [x] Preparar la microSD con `sd_fel_switcher.bin` (escritura raw en PhysicalDrive2 desde PowerShell elevado, verificada)
-- [ ] Comprobar que la unidad entra en modo FEL; retirar la SD debe devolver el arranque normal
-- [ ] Volcar con `xfel` y guardar `nor_dump_FECHA.bin` original sin tocar
+- [x] Comprobar que la unidad entra en modo FEL (confirmado, driver WinUSB instalado)
+- [ ] Retirar la SD y comprobar que la unidad vuelve al arranque normal
+- [ ] Volcar con `xfel` y guardar `nor_dump_FECHA.bin` original sin tocar (primer intento inválido, ver arquitectura.md; falta identificar el chip y su capacidad real)
 - [ ] Copiar el volcado a dos sitios distintos y comprobar hashes
 
 ## Fase 2 · Análisis sin modificar nada
