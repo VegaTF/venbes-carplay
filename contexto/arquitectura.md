@@ -56,4 +56,5 @@ With `dump_tool`, `img_tool`, `compile_fex`, `data_renderer` (Windows x86_64 rel
 - 2026-12-12 · Flash dump from the Windows PC with a USB-C to USB-A cable: the server is remote and FEL needs a physical USB link; no USB-A to USB-A cable available. Requires a libusb driver, to justify before installing.
 - 2026-12-12 · Repo private, with AGENTS.md and `contexto/` versioned; dumps, extracted firmware and third-party repos always ignored: the firmware is the manufacturer's.
 - 2026-12-12 · Phase 2 ends with an explicit go/no-go on whether the fault is touchable (Melis) or not (MCU).
+- 2026-12-12 · Factory menu in this unit: Vehicle > Setting factory asks for a code; `888888` works (confirmed). The other-model codes tried there return "invalid", so that code table does not apply here. Interface setting shows every interface enabled.
 - Pendiente: whether the USB-C to USB-A cable supports the data and host/OTG role needed by FEL, and the Windows equivalent of the Linux `dd` step for the SD.
