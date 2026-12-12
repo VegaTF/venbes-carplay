@@ -183,6 +183,17 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - Restaurar el original: `tools/flash-rootfs.ps1 -Image dumps\nor_16m_a.bin -Baseline work\pack\d_repack.bin` con la pantalla en FEL y la SD puesta.
 - Pendiente: arranque normal sin SD y prueba de unos 20 arranques con CarPlay.
 
+### Bug de los ajustes que no se guardan: CRC que cubre su propio campo (2026-12-12, causa localizada en el código, parche NO grabado aún)
+
+`desktop.mod`, registro de ajustes `dsk_reg_*` (buffer RAM de `0x5248` bytes = `e:\setting.bin`):
+- `FUN_e1f0a8d8(buf)` = CRC32 estándar (polinomio `0xedb88320`) sobre `0x5244` bytes. El campo de la suma está en `buf+0x5240`, es decir DENTRO de ese rango.
+- Escritura: `FUN_e1f0ae5e` (tras cada cambio) hace `buf[0x5240] = CRC(buf)` con el valor viejo del campo dentro; `FUN_e1f0a948` (inicialización con valores de fábrica) hace lo mismo con el campo a 0.
+- Lectura (`FUN_e1f0a948`, arranque): `if (buf[0x5240] == CRC(buf))` con el valor nuevo del campo dentro. Nunca coincide: se registra `check_sum not match`, se formatean los ajustes a valores de fábrica y se reescribe el fichero. Pasa en cada arranque.
+- Evidencia en los datos: en el `setting.bin` que dejó el propio dispositivo (lectura posterior al volcado) la suma almacenada `0x0102d945` es el CRC32 de los primeros `0x5244` bytes con el campo a cero, y el CRC del fichero tal cual da `0x6aa12de1`, distinto. El `setting.bin` del volcado original tampoco cumple su propia comprobación.
+- Parche: `e1f0a91e` `addi a2,a2,0x244` -> `0x240` (bytes `13 06 46 24` -> `13 06 06 24`), el CRC pasa a cubrir solo los datos (`0x5240` bytes). Escritura y lectura coinciden. El primer arranque tras grabarlo reconstruye valores de fábrica una vez; después los ajustes persisten. `scripts/patch_desktop.py` aplica ahora el parche de sonido y este (5 bytes en total, validado offline). Artefacto: `work/pack/e_repack.bin`, ROOTFS SHA-256 `c3aab2780a18fb13b41dace0ae3da81700eedb70992b86c825d6f5a23f3a40ca`.
+- Fecha y hora: aún no se sabe si se guardan en este registro o dependen de un RTC; se comprobará tras el parche. Si hay RTC sin pila, la hora se perderá al cortar la alimentación aunque los ajustes persistan.
+- Efecto posible: ajustes guardados antes por versiones distintas no se aprovechan (ninguno es válido hoy, nada que perder). Un corte de corriente justo tras cambiar un ajuste puede perderlo: el guardado es asíncrono (tarea `save_flash_task`).
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
