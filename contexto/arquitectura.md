@@ -136,6 +136,13 @@ Trade-off to tell the owner: raising timeouts only changes how long CarPlay wait
 - Artifacts (ignored, in `work/pack/`): `clean_repack.bin` (repack without patch), `patched_repack.bin` (with patch). Both 16 MiB full images; ROOTFS partition is `0x284000`-`0xF64000`, bootA `0x004000`-`0x284000` (unchanged by the repack), UDISK `0xF64000`-`0xFF4000` (do not write; the device keeps changing it).
 - Planned install, nothing written yet: write ONLY the ROOTFS region with `work/xfel-build/xfel.exe`, reading back twice and comparing; first the clean repack (isolates repack risk from patch risk, expected zero functional change), then the patched one. Restore path: original ROOTFS bytes from `dumps/nor_16m_a.bin`, written the same way. Open question: whether boot validates a ROOTFS checksum (MinFS `add_sum` is checked by the stock updater after burning); the clean-repack test answers it.
 
+### Ruta de audio de CarPlay en carplay.mod (2026-12-12, leído en el código, sin probar en la unidad)
+
+- `AudioStreamOutputThread` (`e7a246c6`) abre el flujo con el callback `+0x98` de la tabla del kernel (frecuencia, canales, bits; ese slot lo rellena `desktop.mod`), escribe con `+0x30` y cierra con `+0xa0`.
+- Compuerta: el audio principal (stream distinto de `0x65`) solo se entrega si `AudioSetEnable` (`lVar+0x84`) es distinto de 0. El flujo `0x65` (probablemente avisos/Siri) se entrega siempre.
+- `FUN_e7a20e9c(enable)` fija `+0x84` (audio) y `+0x88` (vídeo). Llamadas con 0: IAP_DETACH, MEDIA_STOP (`0x14`, seguido de `media delay play` mediante `FUN_e7a20ffc(2)`), evento `0x69` y `0x6a`. Llamadas con 1: `e7a211ba`, `e7a21248`, `e7a21b84` (no mapeadas a evento aún). Callers: `e7a211ba`(1) `e7a21248`(1) `e7a21afa`(0) `e7a21b84`(1) `e7a21cde`(0) `e7a21d34`(0) `e7a21d98`(0).
+- Hipótesis de trabajo (NO verificada): una carrera entre MEDIA_STOP / retardo y el reactivado deja `AudioSetEnable` en 0 o el flujo abierto sin salida. Pero eso no explica por sí solo que el USB (otro módulo) tampoco suene: apunta también a un estado global (silencio o fuente) fuera de `carplay.mod`, en `desktop.mod` (callbacks `+0x98/+0x30/+0xa0`) o en el micro por `uart_com.drv`.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.

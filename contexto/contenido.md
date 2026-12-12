@@ -91,3 +91,5 @@ Lectura (hipótesis, sin verificar):
 - El sonido que no vuelve con CarPlay funcionando apunta al cambio de audio Bluetooth -> CarPlay o a la salida de audio, no a la conexión.
 
 Prueba de alimentación (2026-12-12): con cargador estable en casa el fallo de sonido se reproduce igual. Con auriculares en el minijack tampoco hay sonido, y al quitarlos tampoco por los altavoces. Conclusión: la alimentación del coche NO es la causa; el fallo está en el software de la pantalla o en el micro del Bluetooth/audio. Pendiente: saber si otras fuentes (radio, USB, SD, AUX) suenan cuando falla CarPlay, y si avisos de Siri/navegación suenan.
+
+Prueba de fuentes (2026-12-12): con CarPlay conectado y SIN sonido, una canción en USB tampoco suena. Tras reiniciar sin CarPlay, el USB suena. Con CarPlay conectado y CON sonido, al cambiar a USB se corta CarPlay (normal) y suena el USB. Conclusión: el amplificador y los altavoces funcionan; mientras dura la sesión de CarPlay fallida la salida de audio de todo el sistema queda silenciada o tomada, no solo el audio de CarPlay.
