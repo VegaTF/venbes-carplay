@@ -1,0 +1,14 @@
+CLAUDE.md
+.claude/
+contexto/bocetos/
+contexto/referencias/
+.env
+
+# Manufacturer firmware and third-party code stay out of the repo
+dumps/
+extracted/
+work/
+repos/
+*.bin
+*.img
+*.fex

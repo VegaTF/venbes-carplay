@@ -1,0 +1,30 @@
+# Tareas
+
+## Fase 0 · Sin riesgo
+- [ ] Probar si "Interface setting" pide código de fábrica y qué contiene
+- [ ] Probar la recomendación del manual: Basic configuration > Restore settings, borrar la pantalla en el iPhone (Ajustes > Bluetooth y Ajustes > General > CarPlay) y emparejar de cero
+- [ ] Abrir a mano el PDF de fotos internas de la ficha FCC del 7090P e identificar chips (F133, micro auxiliar, MFi, Wi-Fi)
+- [ ] Averiguar dónde se teclean los códigos de fábrica en esta unidad
+
+## Fase 1 · Volcado de la flash (obligatorio antes de nada más)
+- [ ] Confirmar cable USB-C a USB-A de datos y decidir el driver libusb para FEL en Windows (justificar antes de instalar)
+- [ ] Clonar `d1s-melis-tools` en `repos/` y revisar sus scripts antes de ejecutar nada
+- [ ] Preparar la microSD con `sd_fel_switcher.bin` (equivalente Windows del `dd`, sin verificar; confirmar el disco destino dos veces)
+- [ ] Comprobar que la unidad entra en modo FEL; retirar la SD debe devolver el arranque normal
+- [ ] Volcar con `xfel` y guardar `nor_dump_FECHA.bin` original sin tocar
+- [ ] Copiar el volcado a dos sitios distintos y comprobar hashes
+
+## Fase 2 · Análisis sin modificar nada
+- [ ] `dump_tool extract` y revisar `Config.ini`, `sys_config.fex`, módulos de ROOTFS
+- [ ] Buscar el micro auxiliar y la configuración de Bluetooth/audio; comparar con el HZ-B500
+- [ ] Decisión explícita: ¿el fallo es del MCU (no tocable) o de Melis (tocable)?
+
+## Fase 3 · Modificaciones pequeñas y reversibles (solo si la decisión de Fase 2 lo permite)
+- [ ] Logo de arranque (código 112233, SD con carpeta `Logo`, sin tocar la imagen del firmware)
+- [ ] Cambios de `Config.ini`, uno cada vez
+- [ ] Repaquetado (`dump_tool pack` o `img_tool from-dump`) y `LTTF133.img` en `\Update\` de una SD FAT32, con alimentación estable
+
+## Sobre la marcha
+- [ ] Confirmar si el USB-A admite FEL y si la microSD tiene prioridad de arranque
+- [ ] Confirmar si el MCU V088 es el firmware de un micro tipo AB5301B
+- [ ] Confirmar si la placa tiene un coprocesador MFi accesible por I2C
