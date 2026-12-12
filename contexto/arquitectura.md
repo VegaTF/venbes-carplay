@@ -55,6 +55,12 @@ Implications for the Phase 2 go/no-go (not yet decided):
 - Result so far: only the strings `g_cpl_conn_suc` and the rfcomm NULL warning have code references; they sit in logging wrappers (`FUN_ram_e7a066c0` is the logger), not in the decision logic. `iap_detect_fail`, `wifi_timeout_fail`, `conn_timeout_fail`, `feedback_timeout_fail` (strings at `e7b80810`-`e7b80970`) have no resolved code reference and no raw pointer in memory, so the code probably loads them with `lui/addi` pairs Ghidra did not link. Next lead: find callers of the logger near those string addresses, or link the references by hand in the Ghidra GUI.
 - No timeout or retry value has been located yet. Nothing to patch yet.
 
+### Corrección importante del análisis (2026-12-12)
+
+- **The Melis modules are RV64 code inside an ELF32 container** (`e_machine` 0xF3, class 32, `e_flags` 0x5, but instructions `sd`, `ld`, `addiw` present). Ghidra's ELF loader picked a 32-bit processor (AndeStar), which broke disassembly: tiny fake functions and multi-KB gaps. Everything said earlier about "unresolved constructors" and the 4894-function count of the first project (`extracted/ghidra/`) is unreliable; the earlier "no references found" came from this.
+- Raw-byte scan (`scripts/find_pcrel_refs.py`, independent of Ghidra) found the code that uses the failure strings: `iap_detect_fail` at `e7a2169a`, `wifi_timeout_fail` at `e7a21934`, `conn_timeout_fail` at `e7a219e8`, `feedback_timeout_fail` at `e7a21a42` (all in one block, `e7a2167c`-`e7a21aXX`, inside a 1.8 KB gap Ghidra never disassembled). Addresses are absolute (`p_vaddr` is already absolute, base `0xe7a00000` for `carplay.mod`, `0xe2900000` for `uart_com.drv`).
+- Fix: carve the PT_LOAD segment (`scripts/carve_elf_segment.py`) to `extracted/raw/*.bin` and import as raw binary with `-loader BinaryLoader -loader-baseAddr <base> -processor RISCV:LE:64:default` into a new project `extracted/ghidra64/` (name `venbes64`). Use this project from now on.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.

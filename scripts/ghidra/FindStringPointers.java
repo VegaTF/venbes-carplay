@@ -18,17 +18,21 @@ public class FindStringPointers extends GhidraScript {
       boolean hit = false;
       for (String n : needles) if (v.contains(n)) hit = true;
       if (!hit) continue;
-      long a = d.getAddress().getOffset();
-      byte[] pat = { (byte) a, (byte) (a >> 8), (byte) (a >> 16), (byte) (a >> 24) };
-      w.println("STRING @" + d.getAddress() + " = " + v.trim());
-      Address from = currentProgram.getMinAddress();
+      long abs = d.getAddress().getOffset();
+      long base = currentProgram.getImageBase().getOffset();
+      w.println("STRING @" + d.getAddress() + " = " + v.trim() + "   (image base " + Long.toHexString(base) + ")");
       int found = 0;
-      while (from != null && found < 8) {
+      // absolute pointer, then pointer relative to the image base (unrelocated ELF data)
+      for (long a : new long[] { abs, abs - base }) {
+      byte[] pat = { (byte) a, (byte) (a >> 8), (byte) (a >> 16), (byte) (a >> 24) };
+      Address from = currentProgram.getMinAddress();
+      int perPattern = 0;
+      while (from != null && perPattern < 8) {
         Address p = mem.findBytes(from, pat, null, true, monitor);
         if (p == null) break;
-        found++;
+        found++; perPattern++;
         Function f = getFunctionContaining(p);
-        w.println("   pointer at " + p + (f != null ? "  in function " + f.getName() : "  (data)"));
+        w.println("   pointer(" + (a == abs ? "abs" : "rel") + ") at " + p + (f != null ? "  in function " + f.getName() : "  (data)"));
         for (int k = -2; k <= 3; k++) {
           try {
             Address q = p.add(k * 4);
@@ -38,6 +42,7 @@ public class FindStringPointers extends GhidraScript {
           } catch (Exception e) { }
         }
         from = p.add(1);
+      }
       }
       if (found == 0) w.println("   no raw pointer found");
     }
