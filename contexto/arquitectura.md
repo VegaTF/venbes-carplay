@@ -198,6 +198,14 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 
 `tools/flash-rootfs.ps1 -Image work\pack\e_repack.bin -Baseline work\pack\d_repack.bin`: 100 bloques de 64 KiB escritos, dos lecturas coincidentes cada uno; relectura completa de ROOTFS dos veces = SHA-256 `c3aab2780a18fb13b41dace0ae3da81700eedb70992b86c825d6f5a23f3a40ca`, el esperado. Instalado ahora: parche de sonido + parche de la suma de ajustes (`desktop.mod`, 5 bytes). Restaurar el original: `-Image dumps\nor_16m_a.bin -Baseline work\pack\e_repack.bin`.
 
+### Observaciones tras el parche de ajustes (2026-12-12, hipótesis sin cerrar)
+
+- Los ajustes persisten (el brillo se guarda). El primer arranque restauró fábrica, como se esperaba.
+- Microphone setting (`appres/layout/setting/fty_menu2_1.json`): la pantalla tiene un botón `btnSave` (`setting_set_save`) fuera de la lista de deslizadores. Hipótesis: los volúmenes solo se guardan al pulsarlo; salir sin pulsarlo los descarta. Pendiente de confirmar con el propietario.
+- Brillo al arrancar: lo lee `mod/mixture.mod` de `e:\mixture.bin` (4 bytes; log `mixture backlight = %d`, por defecto 100 si falla). `dsk_display_set_lcd_brightness` (`e1f08dee`, nivel 0-15 -> código `0x10..0xff` por `ioctl 0x27`) y `dsk_display_set_lcd_backlight` (`e1f08fba`, 0-100 -> 50..255) escriben ambos en ese fichero con escalas distintas; el volcado original tiene `ff`. El registro `setting.bin` guarda el control del deslizador pero no hemos visto código que lo reaplique al arrancar. Para diagnosticar hace falta leer el `mixture.bin` y el `setting.bin` actuales de la flash (lectura, sin escribir).
+- Fecha: no hay referencia a un RTC en `desktop.mod` ni `applets.axf` (en el kernel no se ha buscado). Hipótesis: sin RTC con pila, la hora arranca en 01/01/2024 y la fija el iPhone al conectar. Mejora posible, no urgente: guardar la última hora conocida y restaurarla al arrancar.
+- La UI son JSON de maquetación en `appres/layout/**` y recursos en `appres/img`, `appres/lang`: ideal para el rediseño sin tocar código.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
