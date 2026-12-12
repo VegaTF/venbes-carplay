@@ -25,6 +25,8 @@
 
 ## Fase 2b · Antes de cualquier escritura
 - [ ] Herramienta de escritura de flash correcta para el chip `0x204018` (arreglar `xfel_spi_nor` o añadir el chip a `xfel` y compilarlo con clang), probada sin riesgo
+- [x] Detección del chip y lectura completa con el `xfel` parcheado (diferencias solo en UDISK y fallos aleatorios del enlace; ver arquitectura.md)
+- [ ] Prueba de escritura en zona vacía (`0x200000`, 4 KiB) con lectura de verificación doble; confirmar con el propietario antes
 - [ ] Probar la recuperación completa: leer, escribir los mismos datos de vuelta en una zona segura y comprobar el hash
 - [ ] Decisión explícita go/no-go de la Fase 2 (el fallo es tocable en Melis: parche candidato = subir tiempos y reintentos)
 

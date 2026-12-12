@@ -88,6 +88,16 @@ Blocker before any flash: a correct write/recovery path. `xfel_spi_nor` write is
 - Trap avoided: without `BYTE_ORDER` defined, `x.h` picks the big-endian branch and byte-swaps every payload; `tools/win-shim/sys/param.h` defines little-endian and the build runs `endian_check.c` (static assertions) first.
 - NOT yet tested on the device. Planned tests, in order: (1) `xfel spinor` detects the chip; (2) full read must hash to `4DD8072E...7A450E` (the verified dump); (3) write test on an erased region (candidate `0x200000`, 4 KiB, inside the 0xFF run `0x1c0000-0x290000` of bootA padding): write pattern, read back, erase, read back all 0xFF; (4) re-dump the whole flash and confirm the original hash. Step 3 is the first write to the device flash: announce and confirm before running.
 
+### Pruebas del `xfel` parcheado (2026-12-12), pasos 1 y 2: solo lectura
+
+- Step 1 OK: `xfel spinor` reports `Found spi nor flash 'JEDEC-204018' with 16777216 bytes`.
+- Step 2: two full reads (40 s each) did not hash to the verified dump. Block-level comparison of read1, read2 and the verified dump (`nor_16m_a.bin` == `nor_16m_b.bin`):
+  - read1 differs from the dump in exactly 10 blocks of 4 KiB, all at `0xF70000` or higher, and read2 repeats those same 10 blocks. `0xF70000`-`0xFFFFFF` is the UDISK partition (live FAT16: `setting.bin`, device list, etc.) and the screen booted and ran normally after the dump, so these changes are most likely real writes by the device (explanation strongly supported, not proven).
+  - Outside UDISK, read1 equals the verified dump byte for byte, which supports the dump for the firmware partitions (boot0, bootA, ROOTFS).
+  - read2 has 16 additional blocks that differ from read1: random read glitches (about 0.4 % of 4 KiB blocks in that run, 0 in read1). The link is flaky regardless of the tool (same behaviour with the Rust port and the C xfel), so **every read and every write must be verified by reading back at least twice and comparing**, never trusted once.
+- Possible causes of the flaky link, not tested: USB-C to USB-A cable or adapter, port, power from the screen. Try a direct PC port and a different cable.
+- Hash of the original dump stays `4DD8072E...7A450E`; for the partitions before `0xF70000` it matches the live flash.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
