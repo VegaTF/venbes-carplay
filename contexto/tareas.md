@@ -14,7 +14,7 @@
 - [x] Preparar la microSD con `sd_fel_switcher.bin` (escritura raw en PhysicalDrive2 desde PowerShell elevado, verificada)
 - [x] Comprobar que la unidad entra en modo FEL (confirmado, driver WinUSB instalado)
 - [ ] Retirar la SD y comprobar que la unidad vuelve al arranque normal
-- [ ] Volcar con `xfel` y guardar `nor_dump_FECHA.bin` original sin tocar (primer intento inválido, ver arquitectura.md; falta identificar el chip y su capacidad real)
+- [x] Volcar la flash y guardar el original sin tocar (`dumps/nor_16m_a.bin`, 16 MiB, validado con `dump_tool extract`; ver arquitectura.md)
 - [ ] Copiar el volcado a dos sitios distintos y comprobar hashes
 
 ## Fase 2 · Análisis sin modificar nada
