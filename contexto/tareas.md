@@ -87,3 +87,6 @@
 - [ ] Link: `link/*`, `cpl/*`, `aoa/*`, `mir/*`
 - [ ] Otros: `standby`, `update/fw_update`, menús de fábrica
 - [x] Herramienta de vista previa (`scripts/ui/preview.py`)
+
+- [x] Ajustes re-maquetado (pestañas 64 px, general/pantalla/salvapantallas/info/hora) y reskin por reglas de todas las imágenes stock; imagen `ui_repack.bin` compilada y verificada en PC.
+- [ ] Revisar en pantalla (tras flasheo confirmado) y afinar: Audio, Bluetooth, USB/SD, Calendario, Calculadora, Link, logo de arranque animado.

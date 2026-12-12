@@ -13,6 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import assets
+import skin
 import theme
 
 APPRES = 'gpt.bin.out/2_ROOTFS.bin.out/appres'
@@ -195,6 +196,91 @@ def build_notices(tree):
     assets.save(assets.dialog_button(101, 50), os.path.join(img, 'fun_btn.png'))
 
 
+def repitch(data, top_old, top_new, rows, sx, pitch_old=40, pitch_new=64):
+    """Re-space row-structured content: rows of pitch_old px become pitch_new px, x and widths scaled by sx."""
+    for key, el in data.items():
+        if key == 'attribute' or not isinstance(el, dict) or 'pos' not in el:
+            continue
+        x, y, w, h = (int(v) for v in el['pos'].split(','))
+        x, w = round(x * sx), round(w * sx)
+        band = y - top_old
+        if 0 <= band < rows * pitch_old:
+            row, offset = divmod(band, pitch_old)
+            if h >= pitch_old - 8:
+                y, h = top_new + row * pitch_new, pitch_new
+            else:
+                y = top_new + row * pitch_new + (pitch_new - h) // 2
+        el['pos'] = '%d,%d,%d,%d' % (x, y, w, h)
+
+
+SETTINGS_CONTENT = (272, 60, 512, 408)
+SETTINGS_TABS = (16, 60, 248, 408)
+
+
+def build_settings(tree):
+    img = tree.path('img/setting')
+    cx, cy, cw, ch = SETTINGS_CONTENT
+    tx, ty, tw, th = SETTINGS_TABS
+    assets.save(assets.glass(cw, ch, 28, 34, 20, line=44, edge=56), os.path.join(img, 'content_bg.png'))
+    assets.save(assets.transparent(tw, th), os.path.join(img, 'tab_bg.png'))
+    sel = assets.with_mask(Image_new(tw, 44, theme.ACCENT_2), assets.rounded_mask(tw, 44, 16))
+    assets.save(sel, os.path.join(img, 'chk_sel.png'))
+
+    data = tree.layout('setting/setting.json')
+    place(data, 'setting_content', '%d,%d,%d,%d' % SETTINGS_CONTENT)
+    place(data, 'setting_bar', '%d,%d,%d,%d' % SETTINGS_TABS)
+    tree.write_layout('setting/setting.json', data)
+
+    bar = tree.layout('setting/setting_bar.json')
+    bar['attribute']['pos'] = '0,0,%d,%d' % (tw, th)
+    place(bar, 'backgd_1', '0,0,%d,%d' % (tw, th))
+    tabs = [('check_2', 'lblGeneral', 0), ('check_4', 'lblFactory', 48), ('check_6', 'lblDisplay', 108), ('check_8', 'lblWallpaper', 156),
+            ('check_10', 'lblStandby', 204), ('check_12', 'lblLang', 264), ('check_14', 'lblTime', 312), ('check_16', 'lblInfo', 360)]
+    for check, lbl, y in tabs:
+        place(bar, check, '0,%d,%d,44' % (y, tw))
+        place(bar, lbl, '20,%d,%d,44' % (y, tw - 28), textalign='left|vcenter', textpad='0,0,0,0')
+    for name in ('label_18', 'label_19', 'label_20'):
+        if find(bar, name):
+            hide(bar, name)
+    tree.write_layout('setting/setting_bar.json', bar)
+
+    sx = cw / 523
+    for rel, top_old, top_new, rows in (('setting/general.json', 4, 6, 5), ('setting/info.json', 60, 60, 5), ('setting/display.json', 45, 56, 4)):
+        page = tree.layout(rel)
+        page['attribute']['pos'] = '0,0,%d,%d' % (cw, ch)
+        repitch(page, top_old, top_new, rows, sx)
+        tree.write_layout(rel, page)
+    page = tree.layout('setting/display.json')
+    place(page, 'btnDefault', '%d,326,150,56' % ((cw - 150) // 2))
+    place(page, 'label_7', '%d,326,150,56' % ((cw - 150) // 2))
+    tree.write_layout('setting/display.json', page)
+    page = tree.layout('setting/time.json')
+    page['attribute']['pos'] = '0,0,%d,%d' % (cw, ch)
+    columns = (('rollerYear', 'label_2', 74, 96), ('rollerMonth', 'label_3', 176, 56), ('rollerDay', 'label_4', 236, 56),
+               ('rollerHour', 'label_5', 332, 56), ('rollerMinute', 'label_6', 392, 56))
+    for roller, label, x, w in columns:
+        place(page, roller, '%d,96,%d,147' % (x, w))
+        place(page, label, '%d,56,%d,36' % (x, w), textalign='center|vcenter')
+    place(page, 'backgd_1', '59,92,394,158')
+    place(page, 'bgdCover', '59,92,394,158')
+    place(page, 'btnFormat', '0,284,%d,64' % cw)
+    place(page, 'label_13', '20,284,360,64')
+    place(page, 'lblBtnFormat', '%d,284,80,64' % (cw - 100))
+    tree.write_layout('setting/time.json', page)
+    page = tree.layout('setting/standby.json')
+    page['attribute']['pos'] = '0,0,%d,%d' % (cw, ch)
+    for name, y in (('label_1', 8), ('btnOnoff', 56), ('label_4', 56), ('lblOnoff', 56), ('btnCount', 120), ('label_7', 120), ('lblCount', 120),
+                    ('label_9', 204), ('btnView', 248), ('label_11', 248)):
+        x, _, w, h = (int(v) for v in find(page, name)[0][1]['pos'].split(','))
+        place(page, name, '%d,%d,%d,%d' % (round(x * sx), y, round(w * sx), 64 if name.startswith(('btn', 'lbl', 'label_4', 'label_7', 'label_11')) else 40))
+    tree.write_layout('setting/standby.json', page)
+
+
+def Image_new(w, h, rgb):
+    from PIL import Image
+    return Image.new('RGBA', (w, h), rgb + (255,))
+
+
 def build_desktop(tree):
     img = tree.path('img/desktop')
     for f in ('btn_audio', 'btn_phone', 'btn_fmtx', 'btn_aux', 'btn_volume_no'):
@@ -315,6 +401,96 @@ TEXTS = {
     'dialog_audio': {'English': 'Audio', 'Spanish': 'Audio'},
 }
 
+def T(en, es):
+    return {'English': en, 'Spanish': es}
+
+
+TEXTS.update({
+    # settings tabs and pages
+    'setting_set_basic_config': T('General', 'General'),
+    'setting_set_factory': T('Factory', 'Fábrica'),
+    'setting_set_display': T('Display', 'Pantalla'),
+    'setting_set_wallpapers': T('Wallpaper', 'Fondo'),
+    'setting_set_screensaver': T('Screensaver', 'Salvapantallas'),
+    'setting_set_common_language_title': T('Language', 'Idioma'),
+    'setting_set_time_date': T('Time & date', 'Hora y fecha'),
+    'setting_set_info': T('Information', 'Información'),
+    'setting_set_in_speaker': T('Built-in speaker', 'Altavoz integrado'),
+    'setting_set_rev_mute': T('Mute in reverse', 'Silencio en marcha atrás'),
+    'setting_set_driving_video': T('Video while driving', 'Vídeo en marcha'),
+    'setting_set_restore': T('Restore settings', 'Restaurar ajustes'),
+    'setting_set_factory_restore': T('Restore factory settings?', '¿Restaurar los ajustes de fábrica?'),
+    'setting_set_touch_cal': T('Touch calibration', 'Calibrar pantalla táctil'),
+    'setting_set_if_touch_cal': T('Calibrate the touch screen?', '¿Calibrar la pantalla táctil?'),
+    'setting_set_input_password': T('Enter password:', 'Introduce la contraseña:'),
+    'setting_set_enter_password': T('Please enter the password', 'Introduce la contraseña'),
+    'setting_set_set_display': T('Display settings', 'Ajustes de pantalla'),
+    'setting_set_bright': T('Brightness', 'Brillo'),
+    'setting_set_contrast': T('Contrast', 'Contraste'),
+    'setting_set_hue': T('Hue', 'Tono'),
+    'setting_set_saturation': T('Saturation', 'Saturación'),
+    'setting_set_default': T('Reset', 'Restablecer'),
+    'setting_set_choose_wallpaper': T('Choose a wallpaper', 'Elige un fondo'),
+    'setting_set_set_screensaver': T('Screensaver settings', 'Ajustes del salvapantallas'),
+    'setting_set_standby': T('Screensaver', 'Salvapantallas'),
+    'setting_set_duration': T('Duration', 'Duración'),
+    'setting_set_standby_preview': T('Preview', 'Vista previa'),
+    'setting_set_preview': T('Preview screensaver', 'Ver salvapantallas'),
+    'setting_set_show_lang': T('Language', 'Idioma'),
+    'setting_set_time_format': T('24-hour clock', 'Reloj de 24 horas'),
+    'setting_set_version': T('Version', 'Versión'),
+    'setting_set_year': T('Year', 'Año'),
+    'setting_set_month': T('Month', 'Mes'),
+    'setting_set_day': T('Day', 'Día'),
+    'setting_set_hour': T('Hour', 'Hora'),
+    'setting_set_minute': T('Minute', 'Minuto'),
+    'setting_set_time_ok': T('OK', 'Aceptar'),
+    'setting_set_time_reset': T('Reset', 'Restablecer'),
+    'setting_set_on': T('On', 'Sí'),
+    'setting_set_off': T('Off', 'No'),
+    'setting_set_save': T('Save', 'Guardar'),
+    'setting_set_mic': T('Microphone', 'Micrófono'),
+    'setting_set_touch_learn': T('Touch learning', 'Aprendizaje táctil'),
+    'setting_set_interface': T('Interface', 'Interfaz'),
+    'setting_set_mic_gain': T('Mic gain', 'Ganancia del micrófono'),
+    'setting_set_prev': T('Previous', 'Anterior'),
+    'setting_set_play': T('Play', 'Reproducir'),
+    'setting_set_next': T('Next', 'Siguiente'),
+    'setting_set_mute': T('Mute', 'Silencio'),
+    'setting_set_return': T('Back', 'Atrás'),
+    'setting_set_save_ok': T('Saved', 'Guardado'),
+    # dialogs
+    'dialog_dialog_ok': T('OK', 'Aceptar'),
+    'dialog_dialog_yes': T('Yes', 'Sí'),
+    'dialog_dialog_no': T('No', 'No'),
+    'dialog_dialog_cancel': T('Cancel', 'Cancelar'),
+    'dialog_dialog_retry': T('Retry', 'Reintentar'),
+    'dialog_dialog_tips': T('Notice', 'Aviso'),
+    'dialog_dialog_fw_update': T('Update the firmware?', '¿Actualizar el firmware?'),
+    'dialog_dialog_mcu_update': T('Update the MCU?', '¿Actualizar la MCU?'),
+    'dialog_dialog_bt_discon': T('Bluetooth disconnected', 'Bluetooth desconectado'),
+    # home
+    'home_home_carplay': T('Apple CarPlay', 'Apple CarPlay'),
+    'home_home_auto': T('Android Auto', 'Android Auto'),
+    'home_home_link': T('Link', 'Link'),
+    'home_home_audio_output': T('Audio output', 'Salida de audio'),
+    'home_home_usb': T('USB', 'USB'),
+    'home_home_calendar': T('Calendar', 'Calendario'),
+    'home_home_calculator': T('Calculator', 'Calculadora'),
+    'home_home_time_date': T('Time & date', 'Hora y fecha'),
+    'home_home_no_usb_device': T('No USB device', 'Sin dispositivo USB'),
+    'home_home_loading': T('Loading, please wait…', 'Cargando, espera un momento…'),
+    # connection steps
+    'link_cpl_step': T('Wireless CarPlay: connection steps', 'CarPlay inalámbrico: pasos de conexión'),
+    'link_cpl_step1': T("1. Connect the iPhone to this unit's Bluetooth.", '1. Conecta el iPhone al Bluetooth de esta unidad.'),
+    'link_cpl_step2': T("2. When the 'Connect to CarPlay' notice appears on the iPhone, accept it.", '2. Cuando el iPhone muestre el aviso «Conectar a CarPlay», acéptalo.'),
+    'link_aoa_step': T('Wireless Android Auto: connection steps', 'Android Auto inalámbrico: pasos de conexión'),
+    'link_aoa_step1': T("1. Connect the phone to this unit's Bluetooth.", '1. Conecta el móvil al Bluetooth de esta unidad.'),
+    'link_aoa_step2': T('2. Make sure the Android Auto app and its components are installed and up to date.', '2. Comprueba que la app Android Auto y sus componentes están instalados y actualizados.'),
+    'link_connecting': T('Connecting…', 'Conectando…'),
+    'link_wired_mode': T('Wired mode: connect your phone with a USB cable.', 'Modo con cable: conecta el móvil con un cable USB.'),
+})
+
 
 def update_lang(tree):
     """Set or append rows of lang.bin (tab-separated, one column per language, CRLF lines, UTF-8)."""
@@ -344,11 +520,13 @@ def main():
         shutil.rmtree(args.out)
     shutil.copytree(args.base, args.out)
     tree = Tree(args.out)
+    print('restyled', skin.skin_all(tree.root), 'images')
     build_headbar(tree)
     build_desktop(tree)
     build_pullmenu(tree)
     build_dialogs(tree)
     build_notices(tree)
+    build_settings(tree)
     update_lang(tree)
     print('built', tree.root)
 
