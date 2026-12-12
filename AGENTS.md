@@ -1,6 +1,6 @@
 # venbes-carplay
 
-Personal, educational project: fix the Bluetooth/CarPlay failure of a VENBES 7" CarPlay screen (Allwinner F133, Melis RTOS) and, if viable, improve sound and options by modifying its firmware. Success: wireless CarPlay with the iPhone works on every boot, and understanding why. No client, no deadline.
+Personal, educational project: fix the Bluetooth/CarPlay failure of a VENBES 7" CarPlay screen (Allwinner F133, Melis RTOS) and, if viable, improve sound and options by modifying its firmware. Success: wireless CarPlay with the iPhone works on every boot, and understanding why. Second goal (owner, 2026-12-12): improve the firmware's interface and features (UI `.data` files, `app_config.fex`, modules), not only the Bluetooth fix. No client, no deadline.
 
 ## Stack and commands
 

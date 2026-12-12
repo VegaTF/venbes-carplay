@@ -27,6 +27,12 @@
 - [ ] Cambios de `Config.ini`, uno cada vez
 - [ ] Repaquetado (`dump_tool pack` o `img_tool from-dump`) y `LTTF133.img` en `\Update\` de una SD FAT32, con alimentación estable
 
+## Fase 4 · Interfaz y funciones (objetivo del propietario, sin definir)
+- [ ] Pendiente: decidir qué se quiere mejorar (diseño de pantallas, nuevas opciones, ajustes de sonido, otras funciones). Preguntar al propietario antes de empezar; es estética y alcance suyos
+- [ ] Inventariar lo modificable sin parchear código: `appres/layout`, `appres/img`, `appres/lang` en ROOTFS, `.data` de la interfaz (`data_renderer`), `app_config.fex`
+- [ ] Probar un cambio mínimo y reversible (por ejemplo un texto o imagen) para validar la cadena completa: editar, repaquetar, instalar por SD
+- [ ] Antes de la primera instalación: recordar que el volcado original existe en un solo sitio
+
 ## Sobre la marcha
 - [ ] Confirmar si el USB-A admite FEL y si la microSD tiene prioridad de arranque
 - [ ] Confirmar si el MCU V088 es el firmware de un micro tipo AB5301B
