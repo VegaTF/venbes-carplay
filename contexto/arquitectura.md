@@ -206,6 +206,13 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - Fecha: no hay referencia a un RTC en `desktop.mod` ni `applets.axf` (en el kernel no se ha buscado). Hipótesis: sin RTC con pila, la hora arranca en 01/01/2024 y la fija el iPhone al conectar. Mejora posible, no urgente: guardar la última hora conocida y restaurarla al arrancar.
 - La UI son JSON de maquetación en `appres/layout/**` y recursos en `appres/img`, `appres/lang`: ideal para el rediseño sin tocar código.
 
+### Parche de interfaz 1: botón Guardar de Microphone setting (2026-12-12, preparado, NO grabado)
+
+- El propietario confirma que esa pantalla no muestra botón de guardar. Causa: panel 800x480, página `fty_menu2_1.json` de 524x430 y `btnSave` en `y=450` (fuera, recortado). Sin él los volúmenes no se confirman y se pierden al salir del menú (sin reiniciar).
+- `scripts/patch_ui_mic.py <dir ROOTFS extraída>` reduce las filas de 40 a 34 px (10 filas = 355 px) y sube el botón a `200,372,120,44` (dentro de la página). Solo edita `appres/layout/setting/fty_menu2_1.json` y `fty_menu2_1_list_item.json`; comprueba el texto original antes de cambiar.
+- Validado offline: repack + re-extract abre sin errores, solo difieren esos dos JSON (y `desktop.mod`, que ya llevaba los parches previos), ambos JSON válidos. Artefacto `work/pack/f_repack.bin`, ROOTFS SHA-256 `468895faeac655f09b370d8f54d95a06b64ca062185b9f7790b22261c65fa1fa`.
+- No verificable offline: cómo dibuja el motor de UI el fondo `item.png` (40 px) en filas de 34 px, y si la lista admite cambiar su alto. Si se ve mal se ajusta el JSON o se restaura.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
