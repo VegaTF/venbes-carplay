@@ -1,0 +1,22 @@
+"""Design tokens shared by the UI generators (see contexto/diseno.md)."""
+
+TEXT = (242, 244, 247)
+TEXT_2 = (169, 177, 189)
+ACCENT = (10, 132, 255)
+ACCENT_2 = (10, 99, 214)
+HERO_A, HERO_B, HERO_C = (21, 104, 216), (12, 86, 189), (8, 63, 148)
+LINE_ALPHA = 36
+EDGE_ALPHA = 51
+
+SCREEN_W, SCREEN_H = 800, 480
+BAR_H = 56
+NAV_W = 64
+PAGE_Y = BAR_H
+PAGE_H = 308
+TILE_R = 32
+HERO_W, SIDE_W, HERO_H = 448, 280, 280
+APP_W, APP_H = 140, 124
+DOCK_Y, DOCK_CENTERS = 374, (148, 316, 484, 652)
+
+PULL_BOTTOM = 376
+SHEET = (24, 372, 752, 100)

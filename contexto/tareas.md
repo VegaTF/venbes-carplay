@@ -77,7 +77,8 @@
 - [ ] Deshacer el gancho de brillo en el primer flasheo de interfaz (partir de `work/pack/g_tree`)
 
 ### Pantallas del rediseño (84 layouts en `appres/layout`, agrupadas)
-- [ ] Núcleo: `headbar`, `desktop` + 4 páginas, `pullmenu`, `dialog/*` (brillo, volumen, avisos, confirmación), `spinner_dlg`
+- [x] Núcleo (construido y revisado en el PC, sin grabar): `headbar`, `desktop`, `pullmenu`, `dialog/*`; falta `spinner_dlg`
+- [ ] Grabar la imagen `ui_repack.bin` y comprobar en la pantalla (necesita confirmación del propietario)
 - [ ] Ajustes: `setting/*` (19), `calibrate`
 - [ ] Audio: `audio/*` (FM, AUX, teléfono, altavoz), `eq`, `eq_balance`, `videoin`
 - [ ] Bluetooth: `bt/*` (marcador, agenda, registro, llamadas, música, ajustes, carga)
@@ -85,4 +86,4 @@
 - [ ] Calendario, calculadora (`calendar`, `calculator/*`), hora y fecha (`setting/time`)
 - [ ] Link: `link/*`, `cpl/*`, `aoa/*`, `mir/*`
 - [ ] Otros: `standby`, `update/fw_update`, menús de fábrica
-- [ ] Herramienta de vista previa: renderizar los JSON con los PNG nuevos en el PC para revisar cada pantalla antes de flashear
+- [x] Herramienta de vista previa (`scripts/ui/preview.py`)
