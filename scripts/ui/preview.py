@@ -98,6 +98,9 @@ class Renderer:
                 pages = el['layouts'].split('|')
                 self.draw_layout(pages[min(self.page, len(pages) - 1)].replace('layout/', ''), (box[0], box[1]))
                 continue
+            if kind == 'tabhost' and el.get('layout'):
+                self.draw_layout(el['layout'].replace('layout/', ''), (box[0], box[1]))
+                continue
             if kind == 'listview' and 'layouts' in el:
                 items = el['layouts'].split('|')
                 step = int(el.get("rowspace", 0))
@@ -107,7 +110,9 @@ class Renderer:
                         if sk == 'attribute':
                             continue
                         sw, sh = rect(se['pos'])[2:]
-                        img = se['checkedimg'] if i == self.dot_index else se['bgimage']
+                        img = (se.get('checkedimg') or se.get('bgimage')) if i == self.dot_index else se.get('bgimage')
+                        if not img:
+                            continue
                         self.blit(img, (box[0] + i * (sw + step), box[1] + (box[3] - sh) // 2, sw, sh))
                 continue
             if el.get('bgcolor') and el.get('bgalpha', 255) != 0:
@@ -149,7 +154,8 @@ def main():
     renderer = Renderer(args.appres, args.lang, args.page, args.dot_index,
                         [n for n in args.checked.split(',') if n], [n for n in args.hide.split(',') if n], dict(v.split('=', 1) for v in args.set))
     for layout in args.layouts.split(','):
-        renderer.draw_layout(layout)
+        name, _, at = layout.partition('@')
+        renderer.draw_layout(name, tuple(int(v) for v in at.split(':')) if at else (0, 0))
     renderer.canvas.convert('RGB').save(args.out)
 
 
