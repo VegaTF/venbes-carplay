@@ -12,9 +12,9 @@ Rediseño de la interfaz del dispositivo (pantalla 800×480). Decidido con el pr
 - Brillo y Volumen abren un panel de cristal sobre el dock con deslizador grande y valor.
 - Ajustes: lista de pestañas a la izquierda (64 px por fila, con desplazamiento) y panel de contenido; filas de 64 px; interruptores con texto Sí/No.
 - Puntos de página: centrados en la barra superior (decidido el 2026-12-12; antes estaban sobre el dock y quedaban raros).
-- Barra superior desplegada: ya existe en el sistema (`pullmenu`). Se conserva con sus piezas reales: cinco accesos (pantalla apagada, Bluetooth, fondo, silencio, audio), brillo y tira de música (anterior, reproducir, siguiente); solo cambia el aspecto. Pendiente comprobar el gesto que lo abre.
+- Barra superior desplegada: ya existe en el sistema (`pullmenu`). Se conserva con sus piezas reales: cinco accesos (pantalla apagada, Bluetooth, fondo, silencio, audio), brillo y tira de música (anterior, reproducir, siguiente); solo cambia el aspecto. Barra y panel son una sola superficie, sin corte visible, y el panel baja animado (ease-out al abrir, ease-in al cerrar). Pendiente comprobar el gesto que lo abre y si se puede animar: los layouts traen `inffect` y `outeffect` (hoy 0) y no se sabe qué valores admiten.
 - Idiomas: solo español e inglés.
-- Arranque y carga de CarPlay/Android Auto: logotipo propio (blanco) girando en horizontal con ease-in-out y barra de carga azul; en la carga de CarPlay o Android Auto lleva un texto debajo. El giro 3D real solo sería posible como secuencia de imágenes; sin comprobar.
+- Arranque y carga de CarPlay/Android Auto: logotipo propio (blanco) girando en horizontal con ease-in-out (giro de 1,1 s y pausa, ciclo de 4 s) y barra de carga azul; en la carga de CarPlay o Android Auto lleva un texto debajo. El giro 3D real solo sería posible como secuencia de imágenes; sin comprobar.
 
 ## Límites técnicos (sin tocar código)
 - Una sola fuente (Microsoft YaHei, `font20_msyh.sft`), un tamaño (20 px) y un grosor para todo el texto dinámico. Sin tamaños ni pesos en los JSON.
@@ -27,3 +27,6 @@ Rediseño de la interfaz del dispositivo (pantalla 800×480). Decidido con el pr
 
 ## Alcance
 El rediseño aplica a TODAS las pantallas (decidido el 2026-12-12): home, barra superior, panel desplegado, dock y sus paneles, Ajustes, Salida de audio (FM/AUX), Bluetooth (llamadas, marcador, agenda, registro, música, ajustes), USB y SD (explorador, música, vídeo, foto), Calendario, Calculadora, Hora y fecha, Link/CarPlay/Android Auto (pasos de conexión), avisos y diálogos, salvapantallas, actualización y menús de fábrica.
+
+## Movimiento
+Todo debe lucir dinámico y profesional, con animaciones con propósito. Cada animación se marca como viable o sin comprobar: sin código solo cuentan las que ya ofrece el sistema (deslizar páginas, pulsación de botones `clickeffect`, efectos de página `inffect`/`outeffect` por probar).
