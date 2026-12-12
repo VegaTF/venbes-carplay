@@ -213,6 +213,12 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - Validado offline: repack + re-extract abre sin errores, solo difieren esos dos JSON (y `desktop.mod`, que ya llevaba los parches previos), ambos JSON válidos. Artefacto `work/pack/f_repack.bin`, ROOTFS SHA-256 `468895faeac655f09b370d8f54d95a06b64ca062185b9f7790b22261c65fa1fa`.
 - No verificable offline: cómo dibuja el motor de UI el fondo `item.png` (40 px) en filas de 34 px, y si la lista admite cambiar su alto. Si se ve mal se ajusta el JSON o se restaura.
 
+### Parche de interfaz 1 grabado y lectura de UDISK (2026-12-12)
+
+- `tools/flash-rootfs.ps1 -Image work\pack\f_repack.bin -Baseline work\pack\e_repack.bin`: 103 bloques escritos, dos lecturas coincidentes cada uno; relectura completa de ROOTFS dos veces = SHA-256 `468895faeac655f09b370d8f54d95a06b64ca062185b9f7790b22261c65fa1fa` (el esperado). Instalado: parche de sonido + ajustes (`desktop.mod`) + botón Guardar de micrófono (JSON). Restaurar el original: `-Image dumps\nor_16m_a.bin -Baseline work\pack\f_repack.bin`.
+- Lectura (sin escribir) de UDISK en vivo, dos lecturas iguales: `setting.bin` válido con el parche (suma almacenada = CRC32 de `0x5240` bytes); `mixture.bin` = `ff 00 00 00` pese a haber cambiado el brillo; aparecen `AppleDefault.keychain`, `BBADeviceConnected.dat`, `cpl_cer.bin` (datos del iPhone emparejado, privados: no copiar al repo).
+- Brillo: el manejador del deslizador está en `mod/leopard.mod` (base `0xe1800000`, importado en Ghidra como `leopard.bin`); referencias a `sldBright` en `e181566c`, `e181aee2`, `e181af4a`, `e181b38a`, `e181c094`, `e181cb7e`, `e181ce28`. Es una capa de UI con llamadas indirectas; análisis aparcado para la fase de interfaz.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
