@@ -194,6 +194,10 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - Fecha y hora: aún no se sabe si se guardan en este registro o dependen de un RTC; se comprobará tras el parche. Si hay RTC sin pila, la hora se perderá al cortar la alimentación aunque los ajustes persistan.
 - Efecto posible: ajustes guardados antes por versiones distintas no se aprovechan (ninguno es válido hoy, nada que perder). Un corte de corriente justo tras cambiar un ajuste puede perderlo: el guardado es asíncrono (tarea `save_flash_task`).
 
+### Parche de ajustes grabado (2026-12-12)
+
+`tools/flash-rootfs.ps1 -Image work\pack\e_repack.bin -Baseline work\pack\d_repack.bin`: 100 bloques de 64 KiB escritos, dos lecturas coincidentes cada uno; relectura completa de ROOTFS dos veces = SHA-256 `c3aab2780a18fb13b41dace0ae3da81700eedb70992b86c825d6f5a23f3a40ca`, el esperado. Instalado ahora: parche de sonido + parche de la suma de ajustes (`desktop.mod`, 5 bytes). Restaurar el original: `-Image dumps\nor_16m_a.bin -Baseline work\pack\e_repack.bin`.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.

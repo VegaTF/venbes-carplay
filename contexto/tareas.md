@@ -44,7 +44,8 @@
 
 ## Fase 2e · Ajustes que no se guardan
 - [x] Localizar la causa (CRC que cubre su propio campo) y preparar el parche, validado offline
-- [ ] Grabar `work/pack/e_repack.bin` con confirmación explícita; comprobar que los ajustes persisten tras cortar la alimentación
+- [x] Grabar `work/pack/e_repack.bin` (verificado por hash)
+- [ ] Comprobar que los ajustes persisten tras cortar la alimentación
 - [ ] Ver si fecha y hora persisten; si no, investigar el RTC
 
 ## Fase 3 · Modificaciones pequeñas y reversibles (solo si la decisión de Fase 2 lo permite)
