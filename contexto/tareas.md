@@ -2,7 +2,8 @@
 
 ## Fase 0 · Sin riesgo
 - [x] Probar si "Interface setting" pide código de fábrica y qué contiene (código 888888; todas las interfaces activadas)
-- [ ] Listar y fotografiar las opciones exactas de Interface setting y de los demás submenús que abre 888888
+- [x] Listar y fotografiar las opciones exactas de Interface setting y de los demás submenús que abre 888888 (en `contenido.md`)
+- [ ] Comprobar si los ajustes y la hora persisten tras apagar y encender
 - [ ] Probar la recomendación del manual: Basic configuration > Restore settings, borrar la pantalla en el iPhone (Ajustes > Bluetooth y Ajustes > General > CarPlay) y emparejar de cero
 - [ ] Abrir a mano el PDF de fotos internas de la ficha FCC del 7090P e identificar chips (F133, micro auxiliar, MFi, Wi-Fi)
 - [x] Averiguar dónde se teclean los códigos de fábrica en esta unidad (Setting factory; los del otro modelo dan invalid)

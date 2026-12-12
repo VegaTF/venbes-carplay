@@ -36,6 +36,44 @@ Menus seen: Vehicle (Basic configuration with only "Restore settings"; Setting f
 - The FCC internal-photos PDF could show the chips without opening the unit; the site blocks automated download, open it by hand.
 - The Temu manual says firmware comes from support for the exact model. Ruled out by the owner.
 
+## Menú de fábrica (código 888888, valores de fábrica de esta unidad)
+
+Fotos en `contexto/referencias/menu-fabrica/` (ignoradas). Valores anotados antes de tocar nada, para poder restaurarlos.
+
+Vehicle > Setting factory contiene tres entradas: Microphone setting, Touch learning, Interface setting.
+
+**Interface setting** (interruptores, con botón `save`):
+
+| Opción | Estado |
+|---|---|
+| Apple Carplay | ON |
+| AndroidAuto | ON |
+| PhoneLink | ON |
+| Audio Output | ON |
+| BT | ON |
+| USB | ON |
+| USB2 | OFF |
+| SD | ON |
+| AirPlay | ON |
+| Wireless link | OFF |
+| RearCamera | OFF |
+| DVR | OFF |
+| Calendar | ON |
+| Calculator | ON |
+| Time/date | ON |
+| Basic configuration | ON |
+
+**Microphone setting** (deslizadores): Mic 70, Radio 88, DVD 88, Media 88, BT music 90, AUX 85, IPOD 0, Ringtone 88, GPS 80, BT call 90.
+
+**Touch learning**: aprendizaje de teclas del panel (Pre, Play, Next, Band, Vol+, Mute, Vol-, Return, Mode, Dial, Reject, TFT Off, Power, Disc, Menu, GPS, Enter, Default). No aporta al fallo.
+
+### Observaciones (hipótesis, sin verificar)
+
+- "Wireless link" OFF con CarPlay inalámbrico funcionando: probablemente no controla el CarPlay inalámbrico, pero no se sabe qué controla.
+- IPOD gain a 0 es el único valor raro. El audio suena un momento antes de cortarse, así que no explica el síntoma por sí solo.
+- La fecha del equipo es 01/01/2024: el reloj no se conserva entre arranques. Encaja con "ajustes que no se guardan" de los reportes de otros usuarios; falta comprobar si los ajustes sí persisten.
+- No hay entradas de MCU, Update, Export ni Debug en este menú.
+
 ## Idiomas, tono, legal y SEO
 
 Not applicable (personal project). Notes in English where they go into code or commits; context in the language already used.
