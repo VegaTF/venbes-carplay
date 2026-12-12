@@ -226,6 +226,16 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - El manejador de Guardar (`FUN_e181a8e0` / `FUN_e181ab28`, idénticos) solo fija dos globales (`e18edb3c = 1`, `e18edb38 = 0x11`) y llama a dos funciones del framework de UI con el callback `e181c238` (atiende eventos de tecla `0x40/0x41/0x44/0x80/0x83/0x30`); no se ve ninguna escritura al registro ni a fichero. Hipótesis (no probada): el menú de fábrica nunca implementó el guardado, y por eso nadie notó que el botón estaba fuera de pantalla.
 - Opciones: (a) cambiar los valores por defecto de la tabla en el propio módulo (parche de datos, persisten porque van en la imagen) si esos valores son los que usa el audio; (b) implementar el guardado de verdad (código nuevo, mucho más caro). Pendiente de saber si mover un deslizador cambia el volumen de la fuente en directo.
 
+### Arranque y aplicación de ajustes guardados (2026-12-12, leído en el código; el efecto en la unidad no está probado)
+
+- Volcado de todas las funciones a texto con `scripts/ghidra/DecompileAll.java` (desktop 679, applets 1138, leopard 3076; salida ignorada en `extracted/ghidra64-out/all/`).
+- `leopard.mod` no llama a `desktop.mod` por la tabla exportada: manda mensajes a `applets` (`FUN_e181cfe0`) y es `applets.axf` quien aplica los cambios con `desktop.mod`.
+- `applets_main` (`e920cbba`) arranca: registro (`dsk_reg_init_para`, slot 0x000) → drivers → `leopard.mod` → `FUN_e921af2e` (aplica al arrancar `slot 0xd60` = `FUN_e1f0a13a(0)`, volumen, FM TX, etc.).
+- Brillo: el diálogo de brillo (`FUN_e921574e`) guarda el valor en el registro app 0 (`+0x20` día, `+0x24` noche) y llama a `set_lcd_backlight` (`FUN_e1f08fba`), que escribe el código en `e:\mixture.bin`. Al arrancar, `FUN_e1f0a13a` aplica el valor guardado con la misma función, pero esta **solo actúa si el driver de pantalla contesta "encendida"** (`FUN_e1f0dd6c(drv,2)==1`) y no avisa si no.
+- Hipótesis (sin verificar): en el arranque esa llamada ocurre antes de que la pantalla figure como encendida y el valor se descarta; el arranque usa entonces el de `mixture.bin` (máximo). Para confirmar hace falta leer `mixture.bin` tras cambiar el brillo y reiniciar.
+- `FUN_e1f0926a` (`dsk_display_lcd_on`, slot 0x88) aplica contraste, tono y saturación (`+0x34`, `+0x38`, `+0x3c`, `+0x40`) pero no la retroiluminación, y no aparece ninguna llamada a ella desde `applets` ni `leopard`; no sé quién la ejecuta (posible: el driver o el núcleo).
+- No existe un "aplicar todo" genérico: cada ajuste tiene su ruta. Un parche genérico realista es una llamada extra a los aplicadores en un punto posterior del arranque.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
