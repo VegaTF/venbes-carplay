@@ -48,6 +48,13 @@ Implications for the Phase 2 go/no-go (not yet decided):
 - The fault could be in touchable Melis code (carplay.mod timeouts and retry logic, uart_com handling) and not only in the MCU. That raises the odds of a fix compared with the earlier hypothesis.
 - But there is no config knob for it. Fixing means patching compiled RISC-V code in `carplay.mod` or `uart_com.drv`, which needs a disassembler and reverse engineering. Hard, not impossible, and it needs a way to observe the failure (logs). Pendiente: whether the UART debug console (uart0 in the image name) is reachable on the board.
 
+### Estado del análisis con Ghidra (2026-12-12)
+
+- Project `extracted/ghidra/` (name `venbes`): `carplay.mod` 4894 functions, `uart_com.drv` 183, language auto-picked `RISCV:LE:32:AndeStar_v5:gcc`; a few instructions are unrecognised ("Unable to resolve constructor"), so some decompilation is unreliable.
+- Helper scripts versioned in `scripts/ghidra/` (run with `analyzeHeadless ... -process carplay.mod -noanalysis -scriptPath scripts/ghidra -postScript <name>.java <outfile>`); outputs go to `extracted/ghidra-out/`.
+- Result so far: only the strings `g_cpl_conn_suc` and the rfcomm NULL warning have code references; they sit in logging wrappers (`FUN_ram_e7a066c0` is the logger), not in the decision logic. `iap_detect_fail`, `wifi_timeout_fail`, `conn_timeout_fail`, `feedback_timeout_fail` (strings at `e7b80810`-`e7b80970`) have no resolved code reference and no raw pointer in memory, so the code probably loads them with `lui/addi` pairs Ghidra did not link. Next lead: find callers of the logger near those string addresses, or link the references by hand in the Ghidra GUI.
+- No timeout or retry value has been located yet. Nothing to patch yet.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
