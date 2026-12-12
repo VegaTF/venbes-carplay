@@ -8,7 +8,7 @@ Layouts are drawn in the order given (later ones on top), all at 0,0, so the usu
 `headbar/headbar.json,desktop/desktop.json`. A slidepage draws page N (default 0) inside its own rectangle;
 a horizontal listview of page dots draws one item per entry of its `layouts` list.
 This is a approximation of the device renderer: text uses Microsoft YaHei at the real size (20 px),
-images are stretched to the widget rectangle, and widget states (checked, pressed) are chosen by the caller.
+images are drawn at natural size and clipped to the widget rectangle (as the device does), and widget states (checked, pressed) are chosen by the caller.
 """
 import argparse
 import json
@@ -49,7 +49,12 @@ class Renderer:
         self.texts = texts
         self.font = ImageFont.truetype(FONT_PATH, TEXT_SIZE)
         self.canvas = Image.new('RGBA', SCREEN, (7, 9, 13, 255))
+        wall = os.path.join(appres, 'img/setting/bg0.jpg')
+        if os.path.exists(wall):
+            # assumption: the wallpaper is scaled to the panel (not verified on the device)
+            self.canvas.paste(Image.open(wall).convert('RGBA').resize(SCREEN, Image.LANCZOS))
         self.cache = {}
+        self.mismatches = set()
 
     def image(self, rel):
         if rel not in self.cache:
@@ -65,7 +70,9 @@ class Renderer:
             return
         x, y, w, h = box
         if img.size != (w, h):
-            img = img.resize((w, h), Image.LANCZOS)
+            # the device draws images at natural size, clipped to the widget box
+            self.mismatches.add('%s %dx%d in %dx%d box' % (rel, img.size[0], img.size[1], w, h))
+            img = img.crop((0, 0, min(w, img.size[0]), min(h, img.size[1])))
         self.canvas.alpha_composite(img, (x, y)) if x >= 0 and y >= 0 else self.canvas.paste(img, (x, y), img)
 
     def text(self, el, box):
@@ -117,8 +124,10 @@ class Renderer:
                 continue
             if el.get('bgcolor') and el.get('bgalpha', 255) != 0:
                 ImageDraw.Draw(self.canvas).rectangle([box[0], box[1], box[0] + w, box[1] + h], fill='#' + el['bgcolor'].lstrip('#')[-6:])
-            if kind in ('backgd', 'check', 'label') and el.get('bgimage'):
-                self.blit(el['checkedimg'] if name in self.checked and el.get('checkedimg') else el['bgimage'], box)
+            if kind in ('backgd', 'check', 'label') and (el.get('bgimage') or el.get('checkedimg')):
+                img = el.get('checkedimg') if name in self.checked and el.get('checkedimg') else el.get('bgimage')
+                if img:
+                    self.blit(img, box)
             elif kind == 'button' and el.get('imgnor'):
                 self.blit(el['imgnor'], box)
             elif kind == 'imgview' and el.get('imgurl'):
@@ -157,6 +166,8 @@ def main():
         name, _, at = layout.partition('@')
         renderer.draw_layout(name, tuple(int(v) for v in at.split(':')) if at else (0, 0))
     renderer.canvas.convert('RGB').save(args.out)
+    for line in sorted(renderer.mismatches):
+        print('size mismatch:', line, file=sys.stderr)
 
 
 if __name__ == '__main__':

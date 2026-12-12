@@ -136,13 +136,14 @@ def side_tile(pressed, icon='i-aa', title='Android Auto'):
 
 
 def app_tile(icon, pressed):
-    """140x124 touch image: 92x92 glass square at the top, the label is a separate text element."""
+    """APP_W x APP_H touch image: a glass square centred at the top, the label is a separate text element."""
     img = transparent(theme.APP_W, theme.APP_H)
-    sq = glass(92, 92, 26, 18 if pressed else 8, 12 if pressed else 4, line=30 if pressed else 26)
+    side = theme.APP_H
+    sq = glass(side, side, 34, 18 if pressed else 8, 12 if pressed else 4, line=30 if pressed else 26)
     if pressed:
-        sq.alpha_composite(with_mask(Image.new('RGBA', (92, 92), theme.ACCENT + (60,)), rounded_mask(92, 92, 26)))
-    img.alpha_composite(sq, ((theme.APP_W - 92) // 2, 0))
-    paste_center(img, svgicons.draw_icon(icon, 46), theme.APP_W / 2, 46)
+        sq.alpha_composite(with_mask(Image.new('RGBA', (side, side), theme.ACCENT + (60,)), rounded_mask(side, side, 34)))
+    img.alpha_composite(sq, ((theme.APP_W - side) // 2, 0))
+    paste_center(img, svgicons.draw_icon(icon, 60), theme.APP_W / 2, side / 2)
     return img
 
 
@@ -216,10 +217,34 @@ def slider_knob():
     return img
 
 
-def icon_only(icon, size, pressed=False):
-    return svgicons.draw_icon(icon, size, color=theme.TEXT + (255 if not pressed else 150,))
+def icon_only(icon, size, pressed=False, box=None):
+    """Bare icon; with box, centred on a transparent canvas of that size so the image matches its widget."""
+    glyph = svgicons.draw_icon(icon, size, color=theme.TEXT + (255 if not pressed else 150,))
+    if not box:
+        return glyph
+    img = transparent(box, box)
+    paste_center(img, glyph, box / 2, box / 2)
+    return img
 
 
 def dialog_button(w, h):
     img = glass(w, h, 20, 34, 20, line=50)
     return img
+
+
+def wallpaper(w=1024, h=600):
+    """Default wallpaper: near-black with a soft accent glow, dithered so the panel shows no banding."""
+    import numpy as np
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    base = np.array(theme.WALL_TOP, np.float32) * (1 - y[..., None] / h) + np.array(theme.WALL_BOTTOM, np.float32) * (y[..., None] / h)
+    glow = np.exp(-(((x - w * 0.78) / (w * 0.55)) ** 2 + ((y + h * 0.15) / (h * 0.75)) ** 2))[..., None]
+    rgb = base + glow * np.array(theme.ACCENT, np.float32) * 0.22
+    rgb += np.random.default_rng(7).uniform(-1.2, 1.2, rgb.shape)
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGB')
+
+
+def wallpaper_thumb(img, w=200, h=118):
+    thumb = img.resize((w, h), Image.LANCZOS).convert('RGBA')
+    out = with_mask(thumb, rounded_mask(w, h, 16))
+    out.alpha_composite(with_mask(Image.new('RGBA', (w, h), (255, 255, 255, 60)), ring_mask(w, h, 16, 1)))
+    return out

@@ -30,6 +30,8 @@ APPS = [
     ('btnCal', 'i-calc', 'home_home_calculator', 'app_calc'),
     ('btnTime', 'i-clock', 'home_home_time_date', 'app_time'),
 ]
+# Desktop pages: hero page, then two app pages (the status code needs at least three)
+PAGES = (1, 2, 3)
 # Dock, left to right: (button name, icon, text key for its label)
 DOCK = [
     ('btnBright', 'i-sun', 'ui_dock_brightness'),
@@ -143,7 +145,7 @@ def build_pullmenu(tree):
     for stem, icon in (('prev', 'i-prev'), ('next', 'i-next'), ('pause', 'i-pause'), ('play', 'i-play')):
         size = 28 if stem in ('prev', 'next') else 30
         for suffix, pressed in (('', False), ('_sel', True)):
-            assets.save(assets.icon_only(icon, size, pressed), os.path.join(img, stem + suffix + '.png'))
+            assets.save(assets.icon_only(icon, size, pressed, box=56), os.path.join(img, stem + suffix + '.png'))
     for stem, icon in (('play', 'i-play'), ('pause', 'i-pause')):
         assets.save(assets.dock_button(icon, False), os.path.join(img, stem + '.png'))
 
@@ -169,7 +171,7 @@ def build_dialogs(tree):
     img = tree.path('img/dialog')
     for stem, icon, active in (('btn_bright', 'i-sun', True), ('btn_night', 'i-moon', True), ('btn_volume', 'i-vol', True), ('btn_volume_no', 'i-mute', False)):
         assets.save(assets.dock_button(icon, False, active=active), os.path.join(img, stem + '.png'))
-    assets.save(assets.sheet(752, 104), os.path.join(img, 'vol_bg.png'))
+    assets.save(assets.sheet(theme.SHEET[2], theme.SHEET[3]), os.path.join(img, 'vol_bg.png'))
     assets.save(assets.scrim(theme.SCREEN_W, theme.SCREEN_H, 158), os.path.join(img, 'scrim.png'))
     slider_parts(tree, 'dialog', 540)
     x, y, w, h = theme.SHEET
@@ -211,10 +213,45 @@ def repitch(data, top_old, top_new, rows, sx, pitch_old=40, pitch_new=64):
             else:
                 y = top_new + row * pitch_new + (pitch_new - h) // 2
         el['pos'] = '%d,%d,%d,%d' % (x, y, w, h)
+        if h == pitch_new:
+            for attr in ('imgnor', 'imgpush', 'bgimage', 'checkedimg'):
+                if el.get(attr) in ROW_IMAGES:
+                    el[attr] = ROW_IMAGES[el[attr]]
+
+
+# stock 40 px row images and their 64 px replacements, drawn at the settings content width
+ROW_IMAGES = {'img/setting/item.png': 'img/setting/row.png', 'img/setting/item_sel.png': 'img/setting/row_sel.png'}
 
 
 SETTINGS_CONTENT = (272, 60, 512, 408)
 SETTINGS_TABS = (16, 60, 248, 408)
+
+
+def use_row_images(tree, width):
+    """Point every settings row of the new 64 px height at the row images drawn for it."""
+    for rel in [r for r in layout_files(tree) if r.startswith('setting/')]:
+        try:
+            page = tree.layout(rel)
+        except ValueError:
+            continue
+        changed = False
+        for key, el in page.items():
+            if key == 'attribute' or not isinstance(el, dict) or 'pos' not in el:
+                continue
+            w, h = (int(v) for v in el['pos'].split(',')[2:])
+            if h == 64 and w == width:
+                for attr in ('imgnor', 'imgpush', 'bgimage', 'checkedimg'):
+                    if el.get(attr) in ROW_IMAGES:
+                        el[attr], changed = ROW_IMAGES[el[attr]], True
+        if changed:
+            tree.write_layout(rel, page)
+
+
+def build_wallpaper(tree):
+    # bg0 is the factory default wallpaper; the other four stay as user choices
+    wall = assets.wallpaper()
+    wall.save(tree.path('img/setting/bg0.jpg'), quality=92, subsampling=0, progressive=False, optimize=False)
+    assets.save(assets.wallpaper_thumb(wall), tree.path('img/setting/small_bg0.png'))
 
 
 def build_settings(tree):
@@ -223,8 +260,18 @@ def build_settings(tree):
     tx, ty, tw, th = SETTINGS_TABS
     assets.save(assets.glass(cw, ch, 28, 34, 20, line=44, edge=56), os.path.join(img, 'content_bg.png'))
     assets.save(assets.transparent(tw, th), os.path.join(img, 'tab_bg.png'))
-    sel = assets.with_mask(Image_new(tw, 44, theme.ACCENT_2), assets.rounded_mask(tw, 44, 16))
+    # translucent so the tab text stays readable whether the engine draws it above or below the selection
+    sel = assets.with_mask(Image_new(tw, 44, theme.ACCENT, 92), assets.rounded_mask(tw, 44, 16))
+    sel.alpha_composite(assets.with_mask(Image_new(4, 24, theme.ACCENT), assets.rounded_mask(4, 24, 2)), (6, 10))
     assets.save(sel, os.path.join(img, 'chk_sel.png'))
+
+    row = assets.transparent(cw, 64)
+    row.alpha_composite(Image_new(cw - 40, 1, (255, 255, 255), 30), (20, 63))
+    assets.save(row, os.path.join(img, 'row.png'))
+    row_sel = assets.with_mask(Image_new(cw - 16, 56, theme.ACCENT, 70), assets.rounded_mask(cw - 16, 56, 16))
+    pressed = assets.transparent(cw, 64)
+    pressed.alpha_composite(row_sel, (8, 4))
+    assets.save(pressed, os.path.join(img, 'row_sel.png'))
 
     data = tree.layout('setting/setting.json')
     place(data, 'setting_content', '%d,%d,%d,%d' % SETTINGS_CONTENT)
@@ -251,6 +298,11 @@ def build_settings(tree):
         repitch(page, top_old, top_new, rows, sx)
         tree.write_layout(rel, page)
     page = tree.layout('setting/display.json')
+    for slider in ('sldBright', 'sldContrast', 'sldHue', 'sldSaturation'):
+        el = find(page, slider)[0][1]
+        x, y, _, h = (int(v) for v in el['pos'].split(','))
+        el['pos'] = '%d,%d,%d,%d' % (x, y, tree.image_size(el['bgimage'])[0], h)
+    assets.save(assets.dialog_button(150, 56), os.path.join(img, 'default_btn.png'))
     place(page, 'btnDefault', '%d,326,150,56' % ((cw - 150) // 2))
     place(page, 'label_7', '%d,326,150,56' % ((cw - 150) // 2))
     tree.write_layout('setting/display.json', page)
@@ -260,9 +312,24 @@ def build_settings(tree):
                ('rollerHour', 'label_5', 332, 56), ('rollerMinute', 'label_6', 392, 56))
     for roller, label, x, w in columns:
         place(page, roller, '%d,96,%d,147' % (x, w))
-        place(page, label, '%d,56,%d,36' % (x, w), textalign='center|vcenter')
-    place(page, 'backgd_1', '59,92,394,158')
-    place(page, 'bgdCover', '59,92,394,158')
+        place(page, label, '%d,56,%d,36' % (x - 14, w + 28), textalign='center|vcenter')
+    # images drawn at exactly the box size: one glass column per roller, and a cover that dims the rows
+    # above and below the selected one
+    left, top, height = 66, 96, 147
+    width = columns[-1][2] + columns[-1][3] + 8 - left
+    picker = assets.transparent(width, height)
+    cover = assets.transparent(width, height)
+    row = height // 3
+    for _, _, x, w in columns:
+        picker.alpha_composite(assets.glass(w, height, 14, 14, 6), (x - left, 0))
+        band = assets.with_mask(Image_new(w, row, theme.ACCENT, 50), assets.rounded_mask(w, row, 10))
+        picker.alpha_composite(band, (x - left, row))
+        for y0 in (0, 2 * row + (height - 3 * row)):
+            cover.alpha_composite(Image_new(w, row, (5, 7, 11), 120), (x - left, y0))
+    assets.save(picker, os.path.join(img, 'time_bg.png'))
+    assets.save(cover, os.path.join(img, 'time_bg1.png'))
+    place(page, 'backgd_1', '%d,%d,%d,%d' % (left, top, width, height))
+    place(page, 'bgdCover', '%d,%d,%d,%d' % (left, top, width, height))
     place(page, 'btnFormat', '0,284,%d,64' % cw)
     place(page, 'label_13', '20,284,360,64')
     place(page, 'lblBtnFormat', '%d,284,80,64' % (cw - 100))
@@ -276,9 +343,9 @@ def build_settings(tree):
     tree.write_layout('setting/standby.json', page)
 
 
-def Image_new(w, h, rgb):
+def Image_new(w, h, rgb, alpha=255):
     from PIL import Image
-    return Image.new('RGBA', (w, h), rgb + (255,))
+    return Image.new('RGBA', (w, h), rgb + (alpha,))
 
 
 def build_desktop(tree):
@@ -308,10 +375,10 @@ def build_desktop(tree):
     data = tree.layout('desktop/desktop.json')
     page_rect = '0,%d,%d,%d' % (theme.PAGE_Y, theme.SCREEN_W, theme.PAGE_H)
     place(data, 'slidepageDesktop', page_rect,
-          layouts='layout/desktop/desktop_page1.json|layout/desktop/desktop_page2.json')
-    dots_w = 2 * 36 + 4
+          layouts='|'.join('layout/desktop/desktop_page%d.json' % n for n in PAGES))
+    dots_w = len(PAGES) * 36 + (len(PAGES) - 1) * 4 + 8
     place(data, 'desktopHor', '%d,%d,%d,8' % ((theme.SCREEN_W - dots_w) // 2, theme.BAR_H // 2 - 4, dots_w),
-          rowspace=4, layouts='layout/desktop/list_item_hor.json|layout/desktop/list_item_hor.json')
+          rowspace=4, layouts='|'.join(['layout/desktop/list_item_hor.json'] * len(PAGES)))
 
     slots = {}
     for i, (name, icon, key) in enumerate(DOCK):
@@ -348,35 +415,33 @@ def build_desktop(tree):
         del page1[key]
     tree.write_layout('desktop/desktop_page1.json', page1)
 
-    page2 = tree.layout('desktop/desktop_page2.json')
-    page3 = tree.layout('desktop/desktop_page3.json')
-    page4 = tree.layout('desktop/desktop_page4.json')
-    merged = {'attribute': dict(page2['attribute'], pos='0,0,%d,%d' % (theme.SCREEN_W, theme.PAGE_H))}
-    sources = {}
-    for src in (page2, page3, page4):
+    # The desktop code reads its status widgets with slidepage getView(0), getView(1) and getView(2) and does not
+    # check for a missing page, so the slidepage needs three pages and each status widget stays in its stock page.
+    stock_pages = [tree.layout('desktop/desktop_page%d.json' % n) for n in (2, 3, 4)]
+    sources, kinds = {}, {}
+    for src in stock_pages:
         for k, v in src.items():
             if isinstance(v, dict) and v.get('name'):
                 sources.setdefault(v['name'], v)
-    grid_left, col_w, row_h, grid_top = 48, 176, 149, 22
-    for i, (name, icon, key, stem) in enumerate(APPS):
-        col, row = i % 4, i // 4
-        x = grid_left + col * col_w + (col_w - theme.APP_W) // 2
-        y = grid_top + row * row_h
-        stock = {a: b for a, b in sources[name].items() if a in ('clickeffect', 'actlayout')}
-        el = {'name': name, 'pos': '%d,%d,%d,%d' % (x, y, theme.APP_W, theme.APP_H), 'bgalpha': 0,
-              'imgnor': 'img/desktop/%s.png' % stem, 'imgpush': 'img/desktop/%s_sel.png' % stem}
-        el.update(stock)
-        merged['button-%03d' % (i + 1)] = el
-    for i, (name, icon, key, stem) in enumerate(APPS):
-        col, row = i % 4, i // 4
-        x = grid_left + col * col_w + (col_w - 168) // 2
-        y = grid_top + row * row_h + 98
-        merged['label-%03d' % (i + 1)] = {'name': 'lblApp%d' % i, 'pos': '%d,%d,168,28' % (x, y), 'bgalpha': 0,
-                                           'txtkey': key, 'longmode': 1, 'textpad': '0,0,0,0', 'textalign': 'center|vcenter'}
-    # state widgets the code still writes to, kept out of sight
-    for name in ('bgdFmOnoff', 'bgdBtCon', 'bgdUsbCon', 'bgdSdCon', 'lblFmtx', 'lblBtCon', 'lblUsbCon', 'lblSdCon'):
-        merged['state-%s' % name] = dict(sources[name], pos=OFFSCREEN, visible=0)
-    tree.write_layout('desktop/desktop_page2.json', merged)
+                kinds.setdefault(v['name'], k.split('-')[0])
+    status_by_page = {2: ('bgdFmOnoff', 'lblFmtx', 'bgdBtCon', 'lblBtCon', 'bgdUsbCon', 'lblUsbCon'),
+                      3: ('bgdSdCon', 'lblSdCon')}
+    row_top = (theme.PAGE_H - theme.APP_H - 4 - 28) // 2
+    for page_no, apps in ((2, APPS[:4]), (3, APPS[4:])):
+        page = {'attribute': dict(stock_pages[0]['attribute'], pos='0,0,%d,%d' % (theme.SCREEN_W, theme.PAGE_H))}
+        for i, (name, icon, key, stem) in enumerate(apps):
+            cx = theme.DOCK_CENTERS[i]
+            stock = {a: b for a, b in sources[name].items() if a in ('clickeffect', 'actlayout')}
+            el = {'name': name, 'pos': '%d,%d,%d,%d' % (cx - theme.APP_W // 2, row_top, theme.APP_W, theme.APP_H),
+                  'bgalpha': 0, 'imgnor': 'img/desktop/%s.png' % stem, 'imgpush': 'img/desktop/%s_sel.png' % stem}
+            el.update(stock)
+            page['button-%03d' % (i + 1)] = el
+            page['label-%03d' % (i + 1)] = {'name': 'lblApp%d' % APPS.index((name, icon, key, stem)),
+                                             'pos': '%d,%d,168,28' % (cx - 84, row_top + theme.APP_H + 4), 'bgalpha': 0,
+                                             'txtkey': key, 'longmode': 1, 'textpad': '0,0,0,0', 'textalign': 'center|vcenter'}
+        for n, name in enumerate(status_by_page[page_no]):
+            page['%s-%03d' % (kinds[name], 20 + n)] = dict(sources[name], pos=OFFSCREEN, visible=0)
+        tree.write_layout('desktop/desktop_page%d.json' % page_no, page)
 
     item = tree.layout('desktop/list_item_hor.json')
     item['attribute']['pos'] = '0,0,36,8'
@@ -527,8 +592,73 @@ def main():
     build_dialogs(tree)
     build_notices(tree)
     build_settings(tree)
+    use_row_images(tree, SETTINGS_CONTENT[2])
+    build_wallpaper(tree)
     update_lang(tree)
+    check_layouts(Tree(args.base), tree)
+    check_desktop_pages(tree)
     print('built', tree.root)
+
+
+# Status widgets the desktop code reads through slidepage getView(index) without a null check (leopard.mod).
+STATUS_PAGES = {0: ('bgdCplCon', 'lblCplCon', 'bgdAoaCon', 'lblAoaCon', 'bgdLinkCon', 'lblLinkCon'),
+                1: ('bgdFmOnoff', 'lblFmtx', 'bgdBtCon', 'lblBtCon', 'bgdUsbCon', 'lblUsbCon'),
+                2: ('bgdSdCon', 'lblSdCon')}
+
+
+def check_desktop_pages(tree):
+    """A missing page or status widget hangs the unit at boot, so refuse to build one."""
+    slide = find(tree.layout('desktop/desktop.json'), 'slidepageDesktop')[0][1]
+    pages = [p.replace('layout/', '', 1) for p in slide['layouts'].split('|')]
+    for index, names in STATUS_PAGES.items():
+        if index >= len(pages):
+            raise SystemExit('desktop needs page %d for %s' % (index, names))
+        page = tree.layout(pages[index])
+        missing = [n for n in names if not find(page, n)]
+        if missing:
+            raise SystemExit('desktop page %d (%s) lacks %s' % (index, pages[index], missing))
+
+
+def layout_files(tree):
+    base = os.path.join(tree.root, 'layout')
+    for folder, _, files in os.walk(base):
+        for name in files:
+            if name.endswith('.json'):
+                yield os.path.relpath(os.path.join(folder, name), base).replace(os.sep, '/')
+
+
+def check_layouts(stock, built):
+    """Refuse widget types the stock firmware never uses: the engine picks the widget class from the key prefix."""
+    def kinds(tree):
+        found = set()
+        for rel in layout_files(tree):
+            try:
+                found.update(k.split('-')[0] for k in tree.layout(rel) if k != 'attribute')
+            except ValueError:
+                pass
+        return found
+    unknown = kinds(built) - kinds(stock)
+    if unknown:
+        raise SystemExit('unknown widget types in layouts: %s' % sorted(unknown))
+    # the device draws images at natural size clipped to the box: report boxes that do not match their image
+    for rel in layout_files(built):
+        try:
+            mine, theirs = built.layout(rel), stock.layout(rel)
+        except ValueError:
+            continue
+        if mine == theirs:
+            continue
+        for key, el in mine.items():
+            if key == 'attribute' or not isinstance(el, dict) or 'pos' not in el or el.get('visible') == 0:
+                continue
+            slider = key.startswith('slider')
+            box = tuple(int(v) for v in el['pos'].split(',')[2:])
+            for attr in ('imgnor', 'imgpush', 'bgimage', 'checkedimg'):
+                path = el.get(attr)
+                size = built.image_size(path) if path and os.path.exists(built.path(path)) else None
+                # a slider centres its track vertically, so only its width has to match
+                if size and (size[0] != box[0] if slider else size != box):
+                    print('size mismatch: %s %s %s %s in box %s' % (rel, el.get('name'), attr, size, box))
 
 
 if __name__ == '__main__':
