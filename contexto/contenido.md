@@ -77,3 +77,15 @@ Vehicle > Setting factory contiene tres entradas: Microphone setting, Touch lear
 ## Idiomas, tono, legal y SEO
 
 Not applicable (personal project). Notes in English where they go into code or commits; context in the language already used.
+
+## Síntoma detallado (descripción del propietario, 2026-12-12)
+
+- Se alimenta del mechero del coche. Al arrancar: el iPhone se conecta solo por Bluetooth y suena su audio; sigue una pantalla negra de carga sin sonido; aparece CarPlay.
+- Con CarPlay en pantalla, a veces hay sonido y a veces no. Aleatorio: unas veces va a la primera, otras hay que quitar y poner la alimentación varias veces.
+- Cuando no hay sonido: el mapa y las apps de CarPlay funcionan y responden al tacto; el iPhone sigue conectado por Bluetooth; pausar/reanudar y subir el volumen NO devuelven el sonido.
+- Puntual (menos frecuente): el iPhone muestra que el accesorio / dispositivo "no es compatible" o no se puede usar; tras reiniciar funciona.
+
+Lectura (hipótesis, sin verificar):
+- Con la conexión CarPlay establecida, el vigilante de tiempos que parcheamos no actúa: el parche de timeouts probablemente NO arregla el sonido. No se graba por ahora.
+- El mensaje "no compatible" encaja con un fallo intermitente de la autenticación MFi (lectura del certificado por I2C, `/dev/twi`, con contador de intentos en el código). Sospecha de fallo de arranque en frío o de alimentación.
+- El sonido que no vuelve con CarPlay funcionando apunta al cambio de audio Bluetooth -> CarPlay o a la salida de audio, no a la conexión.
