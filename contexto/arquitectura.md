@@ -148,6 +148,12 @@ Trade-off to tell the owner: raising timeouts only changes how long CarPlay wait
 - El logger de `carplay.mod` (`FUN_e7a066c0`) hace un `vfprintf` a un stream global (`e7c283b0`), la consola de Melis. `sys_config.fex` sección `[uart_para]`: `uart_debug_port = 1`, `uart_debug_tx = PG06`; la imagen se llama `..._board_uart0_...`. Hipótesis: los logs salen solo por el UART de depuración (pad PG06); no hay opción visible en `app_config.fex` ni `sys_config.fex` para guardarlos en SD o fichero.
 - Consecuencia: ver el log del fallo exige abrir la carcasa y un adaptador USB-serie 3,3 V. Alternativa sin hardware: parches de prueba a ciegas, cada uno con un número de arranques suficiente porque el fallo es aleatorio.
 
+### Anfitrión de CarPlay: `apps/applets.axf` (2026-12-12)
+
+- `applets.axf` (RV64 en contenedor ELF32, base `0xe9200000`, importado en Ghidra como `applets.bin`) es el anfitrión real: contiene `app_root`, `carplay.c` (`carplay_start`, `cpl_phone_in_thread`, `__cpl_plug_in`, `__root_cpl_plugout`, `__proc_on_bt_rfcomm_status`), abre `/dev/audio_play3` y `/dev/audio_play6`, `/dev/audio_rec0`, y recibe los eventos `CARPLAY_DATA_*`. `desktop.mod` (base `0xe1f00000`) tiene los controles de silencio: `amp_power`, `mute_io`, `aux_mute_io`, `high_mute`, `dsk_radio_mute`.
+- `FUN_e9218734`: el CarPlay inalámbrico se da por "attached" solo si `bt_new_status >= 2` y `p_sys_state->remote_type == 2`, ambos globales leídos en ese instante (posible carrera con el estado del Bluetooth).
+- Pendiente: `audio[%d] init` (`e9220070`), `audio[%d] exit` (`e9220120`), `CARPLAY_DATA_MIC_INIT` (`e92201d4`) no están definidas como funciones en Ghidra; `scripts/ghidra/DecompileAt.java` intenta crearlas buscando el prólogo hacia atrás y aún no lo consigue (falta ajustar).
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
