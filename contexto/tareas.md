@@ -19,8 +19,14 @@
 
 ## Fase 2 · Análisis sin modificar nada
 - [x] `dump_tool extract` y revisar `app_config.fex`, `sys_config.fex`, módulos de ROOTFS (primera pasada en arquitectura.md)
-- [~] Buscar el micro auxiliar y la configuración de Bluetooth/audio; comparar con el HZ-B500 (uart_com.drv y carplay.mod localizados; falta ver el protocolo y la consola UART de depuración)
+- [x] Buscar el micro auxiliar y la configuración de Bluetooth/audio; comparar con el HZ-B500 (localizado el vigilante del enlace CarPlay en carplay.mod, ver arquitectura.md)
+- [ ] Localizar el tope de reintentos (`g_try_count < 2`) y verificar las unidades de 12000/20000
 - [ ] Decisión explícita: ¿el fallo es del MCU (no tocable) o de Melis (tocable)?
+
+## Fase 2b · Antes de cualquier escritura
+- [ ] Herramienta de escritura de flash correcta para el chip `0x204018` (arreglar `xfel_spi_nor` o añadir el chip a `xfel` y compilarlo con clang), probada sin riesgo
+- [ ] Probar la recuperación completa: leer, escribir los mismos datos de vuelta en una zona segura y comprobar el hash
+- [ ] Decisión explícita go/no-go de la Fase 2 (el fallo es tocable en Melis: parche candidato = subir tiempos y reintentos)
 
 ## Fase 3 · Modificaciones pequeñas y reversibles (solo si la decisión de Fase 2 lo permite)
 - [ ] Logo de arranque (código 112233, SD con carpeta `Logo`, sin tocar la imagen del firmware)

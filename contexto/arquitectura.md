@@ -61,6 +61,26 @@ Implications for the Phase 2 go/no-go (not yet decided):
 - Raw-byte scan (`scripts/find_pcrel_refs.py`, independent of Ghidra) found the code that uses the failure strings: `iap_detect_fail` at `e7a2169a`, `wifi_timeout_fail` at `e7a21934`, `conn_timeout_fail` at `e7a219e8`, `feedback_timeout_fail` at `e7a21a42` (all in one block, `e7a2167c`-`e7a21aXX`, inside a 1.8 KB gap Ghidra never disassembled). Addresses are absolute (`p_vaddr` is already absolute, base `0xe7a00000` for `carplay.mod`, `0xe2900000` for `uart_com.drv`).
 - Fix: carve the PT_LOAD segment (`scripts/carve_elf_segment.py`) to `extracted/raw/*.bin` and import as raw binary with `-loader BinaryLoader -loader-baseAddr <base> -processor RISCV:LE:64:default` into a new project `extracted/ghidra64/` (name `venbes64`). Use this project from now on.
 
+### Hallazgo: el vigilante del enlace CarPlay (2026-12-12, proyecto `extracted/ghidra64/`, programa `carplay.bin`, base `0xe7a00000`)
+
+`FUN_ram_e7a21768` (1842 bytes, thread named `carplay_event_thread`) is the CarPlay link watchdog and event dispatcher. Decompiled output: `extracted/ghidra64-out/carplay.bin.FUN_ram_e7a21768_ram_e7a21768.c`. Confirmed from the decompilation:
+- Waits for events with a 2000 timeout (`li a1,2000` at `e7a217ba`), handles `LINK_EVENT_*` messages (IAP attach/detach, CPL start/stop, `CONN_RETRY` = event 0x65, `CONNECTFAIL` = 0x6d...).
+- While CarPlay is running and the connection is not yet successful (`g_cpl_conn_suc == 0`): if more than **12000** has passed since the Wi-Fi start timestamp it closes CarPlay with `wifi_timeout_fail`; if more than **20000** since the attempt started and the retry counter is already above 1 it logs `cpl conn failed` and closes with `conn_timeout_fail`; otherwise it logs `cpl timeout ... retry` and retries.
+- Once connected, if more than **20000** passes with no feedback it logs `### feedback timeout` and closes with `feedback_timeout_fail`.
+- **Retry cap**: on `CONN_RETRY`, `if (g_try_count < 2) { g_try_count++; ... try conn ... }`: at most 2 retries.
+- Loop tail calls `FUN_e7a20d80(10000)` (`c.lui a0,2` at `e7a219c6` + `addi a0,a0,0x710` at `e7a219c8`); purpose and units unknown.
+- Unit of the 12000/20000 values is not verified (probably milliseconds from the kernel tick function at `+0x60` of the kernel API table); check before patching.
+
+Patch sites (same-size edits, bytes read from `extracted/raw/carplay.bin`; file offset = address - `0xe7a00000`):
+- 20000 = `c.lui s4,5` @`e7a21788` (`15 6a`) + `addi s4,s4,-0x1e0` @`e7a21798` (`13 0a 0a e2`).
+- 12000 = `c.lui s6,3` @`e7a21792` (`0d 6b`) + `addi s6,s6,-288` @`e7a217ac` (`13 0b 0b ee`).
+- Retry cap compare: not yet located.
+- Hypothesis (unverified, no log of the real failure): the iPhone takes longer than 12 s to join the Wi-Fi or 20 s to complete the link; the watchdog then closes CarPlay and gives up after 2 retries, which would match "stuck at the loading screen". Raising these values is a candidate patch, not a proven fix.
+
+Also found: `E:\BBADeviceConnected.dat` (paired devices list written by `writeDevicesInfoThread`), the AirPlay/iAP stack, and I2C helpers for the MFi chip (`ioctl I2C_SLAVE`, `write addr reg`).
+
+Blocker before any flash: a correct write/recovery path. `xfel_spi_nor` write is broken for this chip (address bug) and upstream `xfel` does not know JEDEC `0x204018`. The FEL SD (`sd_fel_switcher`) always gives FEL access regardless of flash content, so a bad flash is recoverable only if a correct write tool exists and is tested first. Tools found on the PC: `clang` 23.1.5 at `C:\Program Files\LLVM\bin` (not on PATH) and `cmake`; no Rust, gcc or MSVC.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
