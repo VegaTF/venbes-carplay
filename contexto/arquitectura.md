@@ -219,6 +219,13 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - Lectura (sin escribir) de UDISK en vivo, dos lecturas iguales: `setting.bin` válido con el parche (suma almacenada = CRC32 de `0x5240` bytes); `mixture.bin` = `ff 00 00 00` pese a haber cambiado el brillo; aparecen `AppleDefault.keychain`, `BBADeviceConnected.dat`, `cpl_cer.bin` (datos del iPhone emparejado, privados: no copiar al repo).
 - Brillo: el manejador del deslizador está en `mod/leopard.mod` (base `0xe1800000`, importado en Ghidra como `leopard.bin`); referencias a `sldBright` en `e181566c`, `e181aee2`, `e181af4a`, `e181b38a`, `e181c094`, `e181cb7e`, `e181ce28`. Es una capa de UI con llamadas indirectas; análisis aparcado para la fase de interfaz.
 
+### Microphone setting: los valores salen de una tabla estática y Guardar parece un esqueleto (2026-12-12, leído en el código, sin probar el efecto sobre el audio)
+
+- Tras grabar el parche de maquetación, el botón Guardar se ve y se pulsa, pero al salir y volver a entrar los valores siguen como antes (confirmado por el propietario).
+- `mod/leopard.mod` (base `0xe1800000`): al construir cada fila (`FUN_e181a804`) el valor inicial del deslizador sale de una tabla estática de 11 filas de `0x20` bytes en `e18b9ff0`, campo `+0x0c`: mic 70, radio 88, DVD 88, media 88, BT music 90, AUX 85, iPod 0, ringtone 88, GPS 80, BT call 90, min vol atten 39. Son los valores que se ven siempre en la foto.
+- El manejador de Guardar (`FUN_e181a8e0` / `FUN_e181ab28`, idénticos) solo fija dos globales (`e18edb3c = 1`, `e18edb38 = 0x11`) y llama a dos funciones del framework de UI con el callback `e181c238` (atiende eventos de tecla `0x40/0x41/0x44/0x80/0x83/0x30`); no se ve ninguna escritura al registro ni a fichero. Hipótesis (no probada): el menú de fábrica nunca implementó el guardado, y por eso nadie notó que el botón estaba fuera de pantalla.
+- Opciones: (a) cambiar los valores por defecto de la tabla en el propio módulo (parche de datos, persisten porque van en la imagen) si esos valores son los que usa el audio; (b) implementar el guardado de verdad (código nuevo, mucho más caro). Pendiente de saber si mover un deslizador cambia el volumen de la fuente en directo.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.

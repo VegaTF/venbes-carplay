@@ -47,7 +47,7 @@
 - [x] Grabar `work/pack/e_repack.bin` (verificado por hash)
 - [x] Comprobar que los ajustes persisten tras cortar la alimentación (2026-12-12: el brillo se guarda; confirmado el parche de la suma)
 - [ ] El brillo guardado no se aplica al arrancar hasta que se toca el control
-- [~] Setting factory > Microphone setting: el botón Guardar no se ve (fuera de la página); parche grabado y verificado por hash (`work/pack/f_repack.bin`); falta que el propietario compruebe que el botón se ve y guarda
+- [~] Setting factory > Microphone setting: el botón Guardar no se ve (fuera de la página); botón visible pero Guardar no guarda (la función parece no implementada; valores iniciales de una tabla estática en `leopard.mod`); pendiente decidir entre parchear los valores por defecto o implementar el guardado
 - [ ] La fecha vuelve a 01/01/2024 hasta que el móvil la sincroniza (¿sin RTC con pila?)
 - [ ] Ver si fecha y hora persisten; si no, investigar el RTC
 
