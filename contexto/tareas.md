@@ -20,7 +20,8 @@
 ## Fase 2 · Análisis sin modificar nada
 - [x] `dump_tool extract` y revisar `app_config.fex`, `sys_config.fex`, módulos de ROOTFS (primera pasada en arquitectura.md)
 - [x] Buscar el micro auxiliar y la configuración de Bluetooth/audio; comparar con el HZ-B500 (localizado el vigilante del enlace CarPlay en carplay.mod, ver arquitectura.md)
-- [ ] Localizar el tope de reintentos (`g_try_count < 2`) y verificar las unidades de 12000/20000
+- [x] Localizar el tope de reintentos (dos puntos, `e7a21e48` y `e7a21952`) y preparar la tabla de parche
+- [ ] Verificar la unidad de 12000/20000 (no resuelta: callback `+0x60` de `desktop.mod`); un parche relativo vale igual en ms o en ticks
 - [ ] Decisión explícita: ¿el fallo es del MCU (no tocable) o de Melis (tocable)?
 
 ## Fase 2b · Antes de cualquier escritura

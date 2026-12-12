@@ -104,6 +104,30 @@ Blocker before any flash: a correct write/recovery path. `xfel_spi_nor` write is
 - Post-test: three full reads, per-4 KiB 2-of-3 vote: no block without agreement, 0 glitched blocks in this run. Bytes `0x000000`-`0xF6FFFF` hash to `d53dbe4d8d279aa608d8d56f5a7f83d81a0d9bafd9ce50fa3f27d02484d475cf`, identical to the original dump (boot0, bootA, ROOTFS verified unchanged). Only the same 10 UDISK blocks differ (the screen writes there).
 - Conclusion: `work/xfel-build/xfel.exe` (patched) reads and writes this chip correctly. Procedure for any future write: write, read back at least twice, compare; restore from `dumps/nor_16m_a.bin` (partitions below `0xF70000`) if anything is wrong. The owner still has no second copy of the dump: remind before the first real flash.
 
+### Verificación de unidades y tope de reintentos (2026-12-12)
+
+Confirmed in the code:
+- Event wait `FUN_e7a27d58(sem, 2000)` converts its argument as milliseconds (`/1000` for seconds, remainder `*1000` for the timespec): that wait is 2000 ms.
+- Retry cap, two places that must change together: `e7a21e48` `c.li a4,1` (CONN_RETRY handler: retry only while counter <= 1) and `e7a21952` `c.li a5,1` (watchdog: counter > 1 means `cpl conn failed` + `conn_timeout_fail`). Counter starts at 0, so today: 2 retries. With constant K the retries are K+1. `g_try_count` is read through register `s2` (`auipc`+`addi` at `e7a217a4`/`e7a217a8` = `0xe7c2b058`). Each retry only starts after a 20000 timeout, so today the link gets about 3 x 20000 before giving up.
+- The time source is callback slot `+0x60` of the ops table returned by `FUN_e7a5fbd4` (`c.ld a5,0x60(a0); c.jalr a5` at `e7a21948`), filled by `desktop.mod`.
+
+NOT verified:
+- **Unit of 12000 / 20000** (callback `+0x60`) and of the loop delay `FUN_e7a20d80(10000)`; both are Melis `ecall` wrappers (syscall ids `0x10001960` delay, `0x10001920` log timestamp). The kernel name table is alphabetical, so it does not map ids to names. Milliseconds is the natural reading, but 10 ms ticks would make the same constants 10x longer. A patch scaled relative to the originals is correct in either case; the absolute wait is not known.
+- Whether any of this is what fails on the real unit (no log of the failure).
+
+Candidate patch table (NOT applied; bytes read from `carplay.mod` segment, encoders validated against the original bytes; file offset = address - `0xe7a00000` + `0x7ac`):
+
+| Address | Original | Patched | Meaning |
+|---|---|---|---|
+| `e7a21792` | `0d 6b` | `1d 6b` | `c.lui s6,3` -> `c.lui s6,7` |
+| `e7a217ac` | `13 0b 0b ee` | `13 0b 0b 53` | `addi s6,s6,-288` -> `+1328`: wifi timeout 12000 -> 30000 |
+| `e7a21788` | `15 6a` | `29 6a` | `c.lui s4,5` -> `c.lui s4,10` |
+| `e7a21798` | `13 0a 0a e2` | `13 0a 0a c4` | `addi s4,s4,-480` -> `-960`: conn/feedback timeout 20000 -> 40000 |
+| `e7a21e48` | `05 47` | `11 47` | `c.li a4,1` -> `4`: retries 2 -> 5 |
+| `e7a21952` | `85 47` | `91 47` | `c.li a5,1` -> `4`: fail threshold, must match the line above |
+
+Trade-off to tell the owner: raising timeouts only changes how long CarPlay waits before closing and retrying. If the real fault is elsewhere (MCU, Bluetooth RFCOMM, MFi), the patch changes nothing, and a connection that is truly broken takes longer to be abandoned (worst case about 6 x 40000 instead of 3 x 20000).
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
