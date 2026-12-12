@@ -154,6 +154,17 @@ Trade-off to tell the owner: raising timeouts only changes how long CarPlay wait
 - `FUN_e9218734`: el CarPlay inalámbrico se da por "attached" solo si `bt_new_status >= 2` y `p_sys_state->remote_type == 2`, ambos globales leídos en ese instante (posible carrera con el estado del Bluetooth).
 - Pendiente: `audio[%d] init` (`e9220070`), `audio[%d] exit` (`e9220120`), `CARPLAY_DATA_MIC_INIT` (`e92201d4`) no están definidas como funciones en Ghidra; `scripts/ghidra/DecompileAt.java` intenta crearlas buscando el prólogo hacia atrás y aún no lo consigue (falta ajustar).
 
+### Auditoría de la apertura de audio de CarPlay en `applets.axf` (2026-12-12, candidato, NO probado)
+
+Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`) despacha por jump table; los casos de audio están dentro de él:
+- Caso init (`e9220070`): loguea `audio[%d] init ch,fs,bps`, llama a `FUN_e9226dc0` (abre `/dev/audio_play3`) o a `FUN_e922718e` (abre `/dev/audio_play6`), arranca el hilo `soft_vol` (`FUN_e9227250`), pide el estado de origen a `desktop.mod` (puntero en `e1f00c18`) y, si no es `0x49`, llama a `FUN_e921aed4(0x49)` (escribe `b:\USER\AUX`). **El resultado de la apertura se guarda y solo se loguea; nunca se comprueba ni se reintenta.**
+- `FUN_e9226dc0`: `if (fd_play3 < 1) { fd = open(...); ioctl 0x17/0x2a/1; buffer = alloc(0x2800); hilo "lib_pcm"; flag_cierre = 0 } else return OK`. Si el open falla (<=0) devuelve -1 y `flag_cierre` (`e924a928`) se queda en 1 desde el cierre anterior. Si ya hay fd >0 devuelve OK sin reconfigurar.
+- Escritura `FUN_e9226f86`: `if (flag_cierre != 0 || size == 0) return 0` -> descarta el audio en silencio mientras ese flag sea 1.
+- Cierre `FUN_e9226eb4`: pone `flag_cierre = 1`, espera sin límite (`while ... FUN_e9221724(1)`) a que termine el escritor y el hilo, cierra el fd y pone `fd = -1`.
+- Escenario candidato: el cierre de la sesión anterior (o el paso del audio Bluetooth a CarPlay) deja el dispositivo ocupado un instante; el open siguiente falla, nadie lo reintenta, `flag_cierre` queda en 1 y todo el audio de CarPlay se descarta mientras la pantalla de CarPlay funciona. Encaja con: aleatorio, CarPlay normal, sin sonido ni con pausa ni con volumen. Falta explicar por qué el USB también calla (¿silencio/amplificador de `desktop.mod` activado al iniciar CarPlay y no revertido?).
+- Posibles segundos bugs de la misma zona: esperas sin tope en el cierre; apertura parcial (fd abierto pero sin buffer/hilo) que la siguiente init da por buena.
+- Herramienta nueva: `scripts/ghidra/CreateAndDecompile.java` (crea la función en una entrada dada y la descompila).
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
