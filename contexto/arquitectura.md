@@ -34,6 +34,20 @@ With `dump_tool`, `img_tool`, `compile_fex`, `data_renderer` (Windows x86_64 rel
 - Build an `LTTF133.img` installable from SD (4 KiB padding, which `img_tool` applies).
 - `btPairMode` exists in `Config.ini` on the other model.
 
+## Hallazgos de la Fase 2 (volcado `nor_16m_a.bin`, extraído en `extracted/run2/`)
+
+Confirmed in the dump (not hypotheses):
+- Firmware: `F133B-MP5`, `V002.03.13.003.03.001` (matches Information screen), image name `melis_f133-b-pnd-16M-board_uart0_16Mnor.img`. Kernel: Melis + RT-Thread + OpenSBI, LZMA in bootA.
+- Boot flow: `startup.sh` only does `insmod d:\apps\desktop.mod`; the whole UI is `desktop.mod`.
+- **CarPlay runs inside Melis**, in `mod/carplay.mod` (2.2 MB): AirPlay/iAP stack, MFi auth over I2C (`cpl_twi = 2` in `app_config.fex`, same bus as the other model), Wi-Fi handled on the F133. Its strings show explicit failure states: `iap_detect_fail`, `wifi_timeout_fail`, `conn_timeout_fail`, `feedback_timeout_fail`, and a log line `cpl timeout [%ld] retry [%d]`. CarPlay config blob: `carplay/AppleAirplay.conf` (binary plist, manufacturer string "ShenZhen BBA Automotive Col,Ltd").
+- **Bluetooth goes through the MCU**: `drv/uart_com.drv` talks UART to the auxiliary MCU. Commands seen: `CMD_BT_CONNECT_STATA`, `CMD_BT_DELETE_STATA`, `uart_com_send_rfcomm_data`, `uart_com_reg_rfcomm_handle`, `uart_com_start_update`/`send_update_file` (MCU update path). `carplay.mod` complains if the rfcomm handlers are NULL: the wireless CarPlay handshake (iAP over Bluetooth RFCOMM, then the phone joins Wi-Fi) crosses MCU, uart_com and carplay.mod.
+- `app_config.fex` (editable, GBK-encoded comments): `bt_name = BT_CAR` (the unit's `BT_CAR_XXXXXX` is that prefix plus a MAC suffix), `bt_volume`, `cpl_twi`, `cpl_speaking_volume = 160`, `power_off_save_memory = 0`. No CarPlay timeout or retry parameter is exposed here.
+- UDISK holds `setting.bin` (21 KB, persisted settings), `mixture.bin`, network files.
+
+Implications for the Phase 2 go/no-go (not yet decided):
+- The fault could be in touchable Melis code (carplay.mod timeouts and retry logic, uart_com handling) and not only in the MCU. That raises the odds of a fix compared with the earlier hypothesis.
+- But there is no config knob for it. Fixing means patching compiled RISC-V code in `carplay.mod` or `uart_com.drv`, which needs a disassembler and reverse engineering. Hard, not impossible, and it needs a way to observe the failure (logs). Pendiente: whether the UART debug console (uart0 in the image name) is reachable on the board.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
@@ -65,6 +79,6 @@ With `dump_tool`, `img_tool`, `compile_fex`, `data_renderer` (Windows x86_64 rel
 - 2026-12-12 · First dump (16 MiB, `dumps/nor_dump_20261212.bin`, sha256 B58DC4F3...878B80, repeated twice with the same hash) is NOT usable: `dump_tool extract` rejects it (no boot0 magic at 0x4), reads at offsets 0-3 return identical bytes, and `xfel_spi_nor` reports an absurd capacity (2^60 bytes). Data also appears past 16 MiB (`unxi-package`/`melis-lzma` at 16 MiB, random-looking data up to 256 MiB, 0xFF at 512 MiB), so the flash may be larger than the 16 MB assumed from the other model. Cause unknown: bug of the Rust port on Windows, or a chip this port does not handle. Unverified.
 - 2026-12-12 · RESOLVED, valid dump: chip JEDEC ID `0x204018` (last byte 0x18 = 16 MiB), not in upstream `xfel` table (it refuses to read it). Root cause of the bad first dump: `xfel_spi_nor` (v0.7.0 Windows) misparses SFDP capacity (2^60), so it sends 4-byte addresses to a 3-byte-address chip; the chip reads at `a >> 8` and drops the first byte. Workaround: to read flash byte X request address `((X-1) & 0xFFFFFF) << 8`; for X=0 use `0xFFFFFF00` (reads wrap at the end of the array). Reads and even chip detection are intermittently flaky (a 4 KiB block once read all-FF; one run failed with "SFDP failed"), so every 64 KiB block is read twice and accepted only if both reads match, with retries.
 - 2026-12-12 · VALID DUMP: `dumps/nor_16m_a.bin` and `dumps/nor_16m_b.bin` (two independent runs, identical), 16777216 bytes, sha256 `4DD8072E494B97531FDD39B8B6BD9090076485C1FD11AA8105D50DB93E7A450E`. `dump_tool extract` opens it: boot0 (48 KiB), gpt, bootA 2.5 MiB (Melis/RT-Thread kernel, LZMA), ROOTFS 12.9 MiB, UDISK 576 KiB. Confirmed on this unit: F133, Melis RTOS, 16 MiB SPI NOR. Output in `extracted/run2/`.
-- Pendiente: second copy of the dump in a different place (rule: two places before any flash). Candidates: a home server, external drive.
+- 2026-12-12 · The owner waived the second copy of the dump for now. Remind once, before the first flash (Phase 3), that the original exists in one place only.
 - Pendiente (obsolete, see above): cross-check with upstream C `xfel` (`spinor` / `spinor read`) on the same FEL device, read-only; new third-party tool, ask first. Do not flash anything until a dump passes `dump_tool extract`.
 - Pendiente: whether the USB-C to USB-A cable supports the data and host/OTG role needed by FEL, and the Windows equivalent of the Linux `dd` step for the SD.

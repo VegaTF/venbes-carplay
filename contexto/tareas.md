@@ -18,8 +18,8 @@
 - [ ] Copiar el volcado a dos sitios distintos y comprobar hashes
 
 ## Fase 2 · Análisis sin modificar nada
-- [ ] `dump_tool extract` y revisar `Config.ini`, `sys_config.fex`, módulos de ROOTFS
-- [ ] Buscar el micro auxiliar y la configuración de Bluetooth/audio; comparar con el HZ-B500
+- [x] `dump_tool extract` y revisar `app_config.fex`, `sys_config.fex`, módulos de ROOTFS (primera pasada en arquitectura.md)
+- [~] Buscar el micro auxiliar y la configuración de Bluetooth/audio; comparar con el HZ-B500 (uart_com.drv y carplay.mod localizados; falta ver el protocolo y la consola UART de depuración)
 - [ ] Decisión explícita: ¿el fallo es del MCU (no tocable) o de Melis (tocable)?
 
 ## Fase 3 · Modificaciones pequeñas y reversibles (solo si la decisión de Fase 2 lo permite)
