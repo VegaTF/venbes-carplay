@@ -31,6 +31,12 @@
 - [x] Recuperación: la escritura verificada funciona; el original de boot0/bootA/ROOTFS coincide con la flash actual
 - [ ] Decisión explícita go/no-go de la Fase 2 (el fallo es tocable en Melis: parche candidato = subir tiempos y reintentos)
 
+## Fase 2c · Pipeline de parche
+- [x] Script de parche con comprobación de bytes originales (`scripts/patch_carplay.py`)
+- [x] Repaquetado fiel en contenido y diff exacto de 6 bytes (verificado offline)
+- [ ] Escribir solo ROOTFS con el repaquetado SIN parche y comprobar que la pantalla arranca igual (primera escritura real en una partición de firmware)
+- [ ] Escribir ROOTFS parcheado y probar el CarPlay varios arranques
+
 ## Fase 3 · Modificaciones pequeñas y reversibles (solo si la decisión de Fase 2 lo permite)
 - [ ] Logo de arranque (código 112233, SD con carpeta `Logo`, sin tocar la imagen del firmware)
 - [ ] Cambios de `Config.ini`, uno cada vez

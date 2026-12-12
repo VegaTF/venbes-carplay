@@ -128,6 +128,14 @@ Candidate patch table (NOT applied; bytes read from `carplay.mod` segment, encod
 
 Trade-off to tell the owner: raising timeouts only changes how long CarPlay waits before closing and retrying. If the real fault is elsewhere (MCU, Bluetooth RFCOMM, MFi), the patch changes nothing, and a connection that is truly broken takes longer to be abandoned (worst case about 6 x 40000 instead of 3 x 20000).
 
+### Pipeline de parche verificado offline (2026-12-12)
+
+- MinFS stores module sections **LZMA-compressed**, so a byte patch inside the raw flash is impossible and a repack is never byte-identical to the original (clean repack: 1620 ROOTFS blocks differ, bootA identical). Judge fidelity by content, not bytes.
+- Fidelity check, clean tree: `dump_tool pack` then `dump_tool extract` gives the same 584 ROOTFS files, and identical bootA and UDISK trees, as the original extraction.
+- Patch check: `scripts/patch_carplay.py` (verifies original bytes, then edits the six sites) -> pack -> extract: exactly one file differs (`mod/carplay.mod`) with 6 changed bytes (`e7a21788` 15->29, `e7a21792` 0d->1d, `e7a2179b` e2->c4, `e7a217af` ee->53, `e7a21952` 85->91, `e7a21e48` 05->11). Same size, nothing else changed.
+- Artifacts (ignored, in `work/pack/`): `clean_repack.bin` (repack without patch), `patched_repack.bin` (with patch). Both 16 MiB full images; ROOTFS partition is `0x284000`-`0xF64000`, bootA `0x004000`-`0x284000` (unchanged by the repack), UDISK `0xF64000`-`0xFF4000` (do not write; the device keeps changing it).
+- Planned install, nothing written yet: write ONLY the ROOTFS region with `work/xfel-build/xfel.exe`, reading back twice and comparing; first the clean repack (isolates repack risk from patch risk, expected zero functional change), then the patched one. Restore path: original ROOTFS bytes from `dumps/nor_16m_a.bin`, written the same way. Open question: whether boot validates a ROOTFS checksum (MinFS `add_sum` is checked by the stock updater after burning); the clean-repack test answers it.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
