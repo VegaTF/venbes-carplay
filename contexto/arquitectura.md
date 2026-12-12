@@ -53,6 +53,8 @@ Implications for the Phase 2 go/no-go (not yet decided):
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
 - Linux replacing Melis: HZ-B500 port boots from SD, but Android Auto only, no CarPlay.
 - LIVI OS: native CarPlay needs an MFi coprocessor reachable on the board. Long and doubtful; only revisit if I2C access is confirmed.
+  - 2026-12-12 web search: LIVI's own site says it does not implement CarPlay and relies on a CarPlay USB dongle (Carlinkit-style). This contradicts the note above; neither version is verified. Either way it targets Linux hosts with real RAM, not this 64 MB Melis board.
+- Alternative OS/firmware (asked 2026-12-12): searches found no F133/Melis CarPlay firmware besides the stock one. Open CarPlay receivers found (DiPlay, xcertplay) target Android head units.
 - Patching the auxiliary MCU firmware: dumped and decrypted on another model, but modifying its Bluetooth stack is very costly.
 
 ## Referencias
@@ -81,4 +83,5 @@ Implications for the Phase 2 go/no-go (not yet decided):
 - 2026-12-12 · VALID DUMP: `dumps/nor_16m_a.bin` and `dumps/nor_16m_b.bin` (two independent runs, identical), 16777216 bytes, sha256 `4DD8072E494B97531FDD39B8B6BD9090076485C1FD11AA8105D50DB93E7A450E`. `dump_tool extract` opens it: boot0 (48 KiB), gpt, bootA 2.5 MiB (Melis/RT-Thread kernel, LZMA), ROOTFS 12.9 MiB, UDISK 576 KiB. Confirmed on this unit: F133, Melis RTOS, 16 MiB SPI NOR. Output in `extracted/run2/`.
 - 2026-12-12 · The owner waived the second copy of the dump for now. Remind once, before the first flash (Phase 3), that the original exists in one place only.
 - Pendiente (obsolete, see above): cross-check with upstream C `xfel` (`spinor` / `spinor read`) on the same FEL device, read-only; new third-party tool, ask first. Do not flash anything until a dump passes `dump_tool extract`.
+- 2026-12-12 · WARNING before any flash: `xfel_spi_nor write` and `erase` share the 4-byte-address bug that broke reads, so on this chip they would act on wrong addresses. Do not use them until patched and tested on a safe region. The stock SD updater path (`Update\\LTTF133.img`) does not depend on that tool.
 - Pendiente: whether the USB-C to USB-A cable supports the data and host/OTG role needed by FEL, and the Windows equivalent of the Linux `dd` step for the SD.
