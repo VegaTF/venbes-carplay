@@ -66,3 +66,12 @@
 - [ ] Confirmar si el USB-A admite FEL y si la microSD tiene prioridad de arranque
 - [ ] Confirmar si el MCU V088 es el firmware de un micro tipo AB5301B
 - [ ] Confirmar si la placa tiene un coprocesador MFi accesible por I2C
+
+## Fase 5 · Rediseño de la interfaz (dirección C elegida el 2026-12-12)
+- [x] Brief, preguntas y bocetos estáticos (home, dock, paneles, Ajustes, idioma, diálogo, arranque)
+- [ ] Revisión del propietario de Ajustes y el resto de pantallas (Bluetooth, audio, USB, SD, calendario, calculadora, hora)
+- [ ] Parte 1: barra superior y home (JSON + PNG + textos ES/EN)
+- [ ] Parte 2: paneles de Brillo y Volumen y Ajustes
+- [ ] Parte 3: resto de pantallas
+- [ ] Logotipo de arranque y analizar si la barra puede animarse
+- [ ] Deshacer el gancho de brillo en el primer flasheo de interfaz (partir de `work/pack/g_tree`)

@@ -1,3 +1,23 @@
 # Diseño
 
-No visual design: functional reverse-engineering project. Only relevant if the device UI (`.data` files) is modified in Phase 3: Pendiente.
+Rediseño de la interfaz del dispositivo (pantalla 800×480). Decidido con el propietario el 2026-12-12 sobre bocetos estáticos (los bocetos viven en `contexto/bocetos/`, ignorados).
+
+## Dirección elegida: C "Foco"
+- Estilo: CarPlay oscuro con cristal, moderno. Fondo negro azulado (#07090D a #0D1117) con un resplandor azul arriba a la izquierda; acento azul eléctrico #0A84FF solo en el objetivo principal, el control activo y el indicador de página.
+- Cristal sin desenfoque real: relleno blanco translúcido 4–12 %, borde de 1 px y borde superior más claro, radios 24–32 px. Se dibuja como PNG.
+- Barra superior: atrás e inicio a la izquierda (zona táctil 64×64 px cada una), hora y fecha en UNA línea a la derecha ("21:07 sáb 12 dic"). Sin iconos de estado en medio.
+- Página 1: CarPlay como bloque grande azul, Android Auto como bloque cristal más pequeño. Los títulos grandes van como PNG (nombres de marca iguales en ambos idiomas).
+- Página 2: menú de apps de 4×2 con Ajustes primero (Ajustes, Salida audio, Bluetooth, USB, Tarjeta SD, Calendario, Calculadora, Hora y fecha). Fondos de icono oscuros.
+- Dock inferior de 4 botones redondos de 64 px: Brillo, Volumen, Link, Ajustes. Sustituye al raíl izquierdo.
+- Brillo y Volumen abren un panel de cristal sobre el dock con deslizador grande y valor.
+- Ajustes: lista de pestañas a la izquierda (64 px por fila, con desplazamiento) y panel de contenido; filas de 64 px; interruptores con texto Sí/No.
+- Idiomas: solo español e inglés. Arranque: logotipo propio (blanco) con barra de carga azul.
+
+## Límites técnicos (sin tocar código)
+- Una sola fuente (Microsoft YaHei, `font20_msyh.sft`), un tamaño (20 px) y un grosor para todo el texto dinámico. Sin tamaños ni pesos en los JSON.
+- Se puede mover, ocultar, redimensionar y recolorear elementos existentes y cambiar PNG; no hay desenfoque real ni botones con comportamiento nuevo.
+- Animación fluida: solo la que ya ofrece el sistema (deslizar de páginas). La del arranque está sin analizar: Pendiente comprobar el módulo del logo.
+
+## Pendiente
+- Textos reales en `lang.bin` (los de los bocetos son provisionales).
+- Icono de Android Auto (provisional).
