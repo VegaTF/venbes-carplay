@@ -11,7 +11,10 @@ Rediseño de la interfaz del dispositivo (pantalla 800×480). Decidido con el pr
 - Dock inferior de 4 botones redondos de 64 px: Brillo, Volumen, Link, Ajustes. Sustituye al raíl izquierdo.
 - Brillo y Volumen abren un panel de cristal sobre el dock con deslizador grande y valor.
 - Ajustes: lista de pestañas a la izquierda (64 px por fila, con desplazamiento) y panel de contenido; filas de 64 px; interruptores con texto Sí/No.
-- Idiomas: solo español e inglés. Arranque: logotipo propio (blanco) con barra de carga azul.
+- Puntos de página: centrados en la barra superior (decidido el 2026-12-12; antes estaban sobre el dock y quedaban raros).
+- Barra superior desplegada: al tocar la hora y la fecha baja un panel de estado (Wi-Fi, Bluetooth, USB, SD, CarPlay, Android Auto, fuente) con nombre y estado en texto. Necesita comprobar si un desplegable nuevo es posible sin código; si no, pantalla aparte.
+- Idiomas: solo español e inglés.
+- Arranque y carga de CarPlay/Android Auto: logotipo propio (blanco) girando en horizontal con ease-in-out y barra de carga azul; en la carga de CarPlay o Android Auto lleva un texto debajo. El giro 3D real solo sería posible como secuencia de imágenes; sin comprobar.
 
 ## Límites técnicos (sin tocar código)
 - Una sola fuente (Microsoft YaHei, `font20_msyh.sft`), un tamaño (20 px) y un grosor para todo el texto dinámico. Sin tamaños ni pesos en los JSON.
