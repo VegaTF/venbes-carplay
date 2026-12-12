@@ -81,6 +81,13 @@ Also found: `E:\BBADeviceConnected.dat` (paired devices list written by `writeDe
 
 Blocker before any flash: a correct write/recovery path. `xfel_spi_nor` write is broken for this chip (address bug) and upstream `xfel` does not know JEDEC `0x204018`. The FEL SD (`sd_fel_switcher`) always gives FEL access regardless of flash content, so a bad flash is recoverable only if a correct write tool exists and is tested first. Tools found on the PC: `clang` 23.1.5 at `C:\Program Files\LLVM\bin` (not on PATH) and `cmake`; no Rust, gcc or MSVC.
 
+### Herramienta de flash correcta (2026-12-12)
+
+- Patched upstream `xfel` v1.4.0 (source in `repos/xfel-src/`, ignored): adds JEDEC `0x204018` (16 MiB, 3-byte addressing) to the table and checks known JEDEC ids before SFDP (SFDP is flaky on this chip). Patch kept in `patches/xfel-1.4.0-add-jedec-204018.patch`.
+- Built with the installed LLVM clang 23 against libusb 1.0.30 (VS2022 MS64 DLL; zip sha256 `7FB1DFEC...398C79`, signature `.asc` not checked, no gpg). Build script `tools/build-xfel.ps1`, Windows compatibility headers in `tools/win-shim/` (POSIX headers xfel expects). Output `work/xfel-build/xfel.exe` + `libusb-1.0.dll` (ignored).
+- Trap avoided: without `BYTE_ORDER` defined, `x.h` picks the big-endian branch and byte-swaps every payload; `tools/win-shim/sys/param.h` defines little-endian and the build runs `endian_check.c` (static assertions) first.
+- NOT yet tested on the device. Planned tests, in order: (1) `xfel spinor` detects the chip; (2) full read must hash to `4DD8072E...7A450E` (the verified dump); (3) write test on an erased region (candidate `0x200000`, 4 KiB, inside the 0xFF run `0x1c0000-0x290000` of bootA padding): write pattern, read back, erase, read back all 0xFF; (4) re-dump the whole flash and confirm the original hash. Step 3 is the first write to the device flash: announce and confirm before running.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.

@@ -1,0 +1,34 @@
+diff --git a/spinor.c b/spinor.c
+index 64aa730..59e79e0 100644
+--- a/spinor.c
++++ b/spinor.c
+@@ -73,6 +73,8 @@ static const struct spinor_info_t spinor_infos[] = {
+ 	{ "W25X40",       0xef3013,       512 * 1024, 4096, 1, 256, 3, OPCODE_READ, OPCODE_PROG, OPCODE_WREN, OPCODE_E4K,           0, OPCODE_E64K, 0 },
+ 	{ "W25Q128JVEIQ", 0xefc018, 16 * 1024 * 1024, 4096, 1, 256, 3, OPCODE_READ, OPCODE_PROG, OPCODE_WREN, OPCODE_E4K, OPCODE_E32K, OPCODE_E64K, 0 },
+ 	{ "W25Q256JVEIQ", 0xef4019, 32 * 1024 * 1024, 4096, 1, 256, 4, OPCODE_READ, OPCODE_PROG, OPCODE_WREN, OPCODE_E4K, OPCODE_E32K, OPCODE_E64K, 0 },
++	/* ZV venbes-carplay: chip found on the VENBES F133 unit, 16 MiB, 3-byte addressing. SFDP on this chip is unreliable. */
++	{ "JEDEC-204018", 0x204018, 16 * 1024 * 1024, 4096, 1, 256, 3, OPCODE_READ, OPCODE_PROG, OPCODE_WREN, OPCODE_E4K, OPCODE_E32K, OPCODE_E64K, 0 },
+ 	{ "GD25D10B",     0xc84011,       128 * 1024, 4096, 1, 256, 3, OPCODE_READ, OPCODE_PROG, OPCODE_WREN, OPCODE_E4K, OPCODE_E32K, OPCODE_E64K, 0 },
+ };
+ 
+@@ -144,6 +146,20 @@ static inline int spinor_info(struct xfel_ctx_t * ctx, struct spinor_pdata_t * p
+ 	uint32_t v, id;
+ 	int i;
+ 
++	/* Known JEDEC ids win over SFDP: SFDP reads are flaky on some chips and a wrong address width corrupts every access */
++	if(spinor_read_id(ctx, pdat->swapbuf, pdat->swaplen, pdat->cmdlen, &id) && (id != 0xffffff) && (id != 0))
++	{
++		for(i = 0; i < ARRAY_SIZE(spinor_infos); i++)
++		{
++			t = &spinor_infos[i];
++			if(id == t->id)
++			{
++				memcpy(&pdat->info, t, sizeof(struct spinor_info_t));
++				return 1;
++			}
++		}
++	}
++
+ 	if(spinor_read_sfdp(ctx, pdat->swapbuf, pdat->swaplen, pdat->cmdlen, &sfdp))
+ 	{
+ 		pdat->info.name = "SFDP";
