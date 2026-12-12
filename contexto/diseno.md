@@ -23,7 +23,7 @@ Rediseño de la interfaz del dispositivo (pantalla 800×480). Decidido con el pr
 
 ## Pendiente
 - Textos reales en `lang.bin` (los de los bocetos son provisionales).
-- Icono de Android Auto (provisional).
+- Logos de CarPlay y Android Auto: reutilizar los glifos blancos de `img/desktop/cpl.png` y `aoa.png` del propio dispositivo (extraer el blanco sobre transparente); no inventar versiones.
 
 ## Alcance
 El rediseño aplica a TODAS las pantallas (decidido el 2026-12-12): home, barra superior, panel desplegado, dock y sus paneles, Ajustes, Salida de audio (FM/AUX), Bluetooth (llamadas, marcador, agenda, registro, música, ajustes), USB y SD (explorador, música, vídeo, foto), Calendario, Calculadora, Hora y fecha, Link/CarPlay/Android Auto (pasos de conexión), avisos y diálogos, salvapantallas, actualización y menús de fábrica.
