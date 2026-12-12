@@ -303,3 +303,11 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - Riesgos sin comprobar: que el cargador de Melis acepte una sección extra y reserve memoria para ella; que llamar al slot desde otro hilo sea seguro. Si el arranque falla, FEL permite volver a `g_repack` o al original.
 
 - Grabado el gancho de brillo (2026-12-12): `tools/flash-rootfs.ps1 -Image work\pack\h_repack.bin -Baseline work\pack\g_repack.bin`, 101 bloques con dos lecturas coincidentes. Relectura de ROOTFS: 2 de 3 lecturas = SHA-256 esperado `64323b97…afe1d` (la primera difirió, fallo transitorio del enlace FEL ya visto). Pendiente: que el propietario compruebe que la pantalla arranca y si el brillo guardado se aplica. Revertir: `-Image work\pack\g_repack.bin -Baseline work\pack\h_repack.bin`.
+
+## Home: despacho de clics por nombre (2026-12-13)
+- El manejador de clics del escritorio (`ui_desktop`, `FUN_e181358e` en `leopard.mod`) recorre una tabla de 11 entradas de 0x18 bytes en 0xe18b8750 (id, puntero al nombre, puntero común) y compara el nombre del control pulsado: btnCpl=1, btnAoa=2, btnLink=3, btnBt=4, btnUsb=5, btnSd=6, btnTime=7, btnVolume=8, btnMute=9, btnBright=10 (y una 11.ª). No mira la página donde está el botón.
+- Los botones del carril (Volumen, Brillo) viven en `desktop.json` y los de las tarjetas en `desktop_page*.json`, y los dos grupos usan esta misma tabla. Deducción (leída en código, sin probar en el dispositivo): un botón con uno de esos nombres funciona en cualquier layout del escritorio.
+- Consecuencias para el rediseño sin código: Link puede ir al dock (definir `btnLink` en `desktop.json` y quitarlo de la página 1); las apps pueden reunirse en una sola página; se pueden quitar páginas (hay que reducir también la lista `layouts` del `slidepage` y la de los puntos). Sin probar: que el número de páginas no esté fijado en código.
+- `actlayout` en un botón abre ese layout directamente (Ajustes y Audio del carril), sin código.
+- `pullmenu.json` (panel desplegable): su manejador compara nombres igual (btnWallpaper, btnMute, btnTft, btnAudio, btnBt, btnPlay, btnPause, btnPrev, btnNext).
+- `lang.bin` es una tabla de texto (columnas: ChineseS, ChineseT, English, Spanish, ...) con codificación mezclada; el español es de traducción automática y flojo. `langs.json` fija el idioma actual (`ChineseT`).
