@@ -143,6 +143,11 @@ Trade-off to tell the owner: raising timeouts only changes how long CarPlay wait
 - `FUN_e7a20e9c(enable)` fija `+0x84` (audio) y `+0x88` (vídeo). Llamadas con 0: IAP_DETACH, MEDIA_STOP (`0x14`, seguido de `media delay play` mediante `FUN_e7a20ffc(2)`), evento `0x69` y `0x6a`. Llamadas con 1: `e7a211ba`, `e7a21248`, `e7a21b84` (no mapeadas a evento aún). Callers: `e7a211ba`(1) `e7a21248`(1) `e7a21afa`(0) `e7a21b84`(1) `e7a21cde`(0) `e7a21d34`(0) `e7a21d98`(0).
 - Hipótesis de trabajo (NO verificada): una carrera entre MEDIA_STOP / retardo y el reactivado deja `AudioSetEnable` en 0 o el flujo abierto sin salida. Pero eso no explica por sí solo que el USB (otro módulo) tampoco suene: apunta también a un estado global (silencio o fuente) fuera de `carplay.mod`, en `desktop.mod` (callbacks `+0x98/+0x30/+0xa0`) o en el micro por `uart_com.drv`.
 
+### Dónde salen los logs (2026-12-12)
+
+- El logger de `carplay.mod` (`FUN_e7a066c0`) hace un `vfprintf` a un stream global (`e7c283b0`), la consola de Melis. `sys_config.fex` sección `[uart_para]`: `uart_debug_port = 1`, `uart_debug_tx = PG06`; la imagen se llama `..._board_uart0_...`. Hipótesis: los logs salen solo por el UART de depuración (pad PG06); no hay opción visible en `app_config.fex` ni `sys_config.fex` para guardarlos en SD o fichero.
+- Consecuencia: ver el log del fallo exige abrir la carcasa y un adaptador USB-serie 3,3 V. Alternativa sin hardware: parches de prueba a ciegas, cada uno con un número de arranques suficiente porque el fallo es aleatorio.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
