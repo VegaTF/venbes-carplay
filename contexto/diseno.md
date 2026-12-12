@@ -30,3 +30,8 @@ El rediseño aplica a TODAS las pantallas (decidido el 2026-12-12): home, barra 
 
 ## Movimiento
 Todo debe lucir dinámico y profesional, con animaciones con propósito. Cada animación se marca como viable o sin comprobar: sin código solo cuentan las que ya ofrece el sistema (deslizar páginas, pulsación de botones `clickeffect`, efectos de página `inffect`/`outeffect` por probar).
+
+## Cambio forzado por el firmware (2026-12-13)
+
+- El home pasa de 2 a 3 páginas: el código de serie exige 3 (ver `arquitectura.md`). Página 1: CarPlay y Android Auto. Página 2: Ajustes, Salida de audio, Bluetooth, USB. Página 3: Tarjeta SD, Calendario, Calculadora, Hora y fecha. Teselas de 168×136 en una fila alineada con los botones del dock; 3 puntos de página.
+- Fondo por defecto: casi negro con halo azul suave (sustituye la textura con ruido de serie).
