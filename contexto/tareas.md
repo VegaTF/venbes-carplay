@@ -39,7 +39,7 @@
 
 ## Fase 2d · Parche de sonido (candidato principal)
 - [x] Localizar la fuga de silencio en el cambio de fuente (`desktop.mod`) y preparar `scripts/patch_desktop.py`, validado offline
-- [ ] Escribir ROOTFS parcheado (`work/pack/d_repack.bin`) con confirmación explícita del propietario; leer dos veces y comparar
+- [x] Escribir ROOTFS parcheado (`work/pack/d_repack.bin`) con confirmación explícita del propietario; verificado por hash, dos lecturas completas
 - [ ] Probar unos 20 arranques con CarPlay; si no falla ninguno, dar por bueno; si falla, reponer el original y pasar a la segunda hipótesis
 
 ## Fase 3 · Modificaciones pequeñas y reversibles (solo si la decisión de Fase 2 lo permite)

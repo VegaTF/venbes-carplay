@@ -176,6 +176,13 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - Efecto secundario posible: tras un cambio de fuente en un estado en que el sonido estuviera apagado a propósito por otra vía, `ba86(1)` lo reactivaría si ninguna condición de bloqueo lo impide. No se espera en uso normal.
 - Descartado como causa principal (por ahora): el parche de tiempos de `carplay.mod` (no actúa si CarPlay conecta) y el reintento de apertura de `/dev/audio_play3` (queda como segunda hipótesis, `applets.axf`).
 
+### Parche de sonido grabado en la flash (2026-12-12)
+
+- `tools/flash-rootfs.ps1 -Image work\pack\d_repack.bin -Baseline dumps\nor_16m_a.bin` escribió 106 de 206 bloques de 64 KiB de ROOTFS (`0x284000`-`0xF64000`), cada uno con dos lecturas coincidentes; boot0, GPT, bootA y UDISK no se tocaron. Releyendo toda la partición dos veces, SHA-256 = `7b7afea3f55979c5f2e9d85fc27b7f030b732d7c97e7151b07531ac12c68dcd4` = el esperado.
+- Contenido real instalado: ROOTFS repaquetado con `scripts/patch_desktop.py` aplicado (solo `apps/desktop.mod` difiere, 4 bytes). NO se grabó antes el repaquetado sin parche, así que si no arranca no se sabrá a priori si falla el repaquetado o el parche.
+- Restaurar el original: `tools/flash-rootfs.ps1 -Image dumps\nor_16m_a.bin -Baseline work\pack\d_repack.bin` con la pantalla en FEL y la SD puesta.
+- Pendiente: arranque normal sin SD y prueba de unos 20 arranques con CarPlay.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
