@@ -98,6 +98,12 @@ Blocker before any flash: a correct write/recovery path. `xfel_spi_nor` write is
 - Possible causes of the flaky link, not tested: USB-C to USB-A cable or adapter, port, power from the screen. Try a direct PC port and a different cable.
 - Hash of the original dump stays `4DD8072E...7A450E`; for the partitions before `0xF70000` it matches the live flash.
 
+### Prueba de escritura superada (2026-12-12)
+
+- Write test with `tools/flash-region-test.ps1` at `0x200000`, 4 KiB (erased padding inside the bootA area): region confirmed 0xFF, pattern written and read back equal (two agreeing reads), erase back to 0xFF verified, neighbouring sectors unchanged. First and only write to the device flash so far; net effect on the flash: none.
+- Post-test: three full reads, per-4 KiB 2-of-3 vote: no block without agreement, 0 glitched blocks in this run. Bytes `0x000000`-`0xF6FFFF` hash to `d53dbe4d8d279aa608d8d56f5a7f83d81a0d9bafd9ce50fa3f27d02484d475cf`, identical to the original dump (boot0, bootA, ROOTFS verified unchanged). Only the same 10 UDISK blocks differ (the screen writes there).
+- Conclusion: `work/xfel-build/xfel.exe` (patched) reads and writes this chip correctly. Procedure for any future write: write, read back at least twice, compare; restore from `dumps/nor_16m_a.bin` (partitions below `0xF70000`) if anything is wrong. The owner still has no second copy of the dump: remind before the first real flash.
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
