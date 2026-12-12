@@ -165,6 +165,17 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - Posibles segundos bugs de la misma zona: esperas sin tope en el cierre; apertura parcial (fd abierto pero sin buffer/hilo) que la siguiente init da por buena.
 - Herramienta nueva: `scripts/ghidra/CreateAndDecompile.java` (crea la función en una entrada dada y la descompila).
 
+### Candidato principal: el cambio de fuente deja el amplificador silenciado (2026-12-12, hipótesis fuerte, NO probada en la unidad)
+
+`desktop.mod` (base `0xe1f00000`):
+- `FUN_e1f0ba86(on)` = control de silencio del sistema: guarda `DAT_e1f1b83c = on`, envía `0x83` (silenciar) o `0x84` (activar) al micro y mueve los pines GPIO `mute_io` y `aux_mute_io` (`FUN_e1f0b6c8`, `FUN_e1f0b77e`; polaridad `high_mute`). `on=1` solo activa el sonido si no hay condiciones de bloqueo. `FUN_e1f0b834` (set_volume) vuelve a silenciar siempre que `DAT_e1f1b83c == 0`, aunque el volumen sea distinto de 0.
+- `FUN_e1f038b6(?, nueva_fuente)` = cambio de fuente de audio (puntero exportado en `e1f00b98`): `s1 = (DAT_e1f1b83c == 1)`; `ba86(0)` silencia; espera 10; **si `*DAT_e1f1aea8` (handle de la ventana raíz) es nulo sale con -1 sin reactivar**; envía el mensaje de cambio; espera 5; **`if (s1) ba86(1)`** reactiva solo si el sonido estaba activo al entrar.
+- Dos fugas: (1) handle nulo durante la pantalla negra intermedia, (2) dos cambios de fuente solapados (BT autoconectado y CarPlay al arrancar): el segundo lee "sonido apagado" y no restaura nunca. En ambos casos `DAT_e1f1b83c` queda en 0 y la salida entera calla, también el USB, y subir el volumen no la despierta (set_volume vuelve a silenciar). Un reinicio sin CarPlay funciona porque solo hay un cambio de fuente.
+- Predicciones comprobables con el parche: tras aplicarlo, el fallo de sonido deja de aparecer (con tasa base ~1 de 5, ~20 arranques sin fallo para dar el parche por bueno).
+- Parche `scripts/patch_desktop.py` (2 instrucciones, 4 bytes, mismo tamaño, validado offline: repack + re-extract = solo `apps/desktop.mod` cambia): `e1f03912` `45 dd` -> `11 c9` (el handle nulo cae en la cola de restauración) y `e1f03926` `dd d0` -> `01 00` (restauración siempre; `ba86(1)` ya respeta las condiciones de bloqueo). Artefacto: `work/pack/d_repack.bin` (ignorado).
+- Efecto secundario posible: tras un cambio de fuente en un estado en que el sonido estuviera apagado a propósito por otra vía, `ba86(1)` lo reactivaría si ninguna condición de bloqueo lo impide. No se espera en uso normal.
+- Descartado como causa principal (por ahora): el parche de tiempos de `carplay.mod` (no actúa si CarPlay conecta) y el reintento de apertura de `/dev/audio_play3` (queda como segunda hipótesis, `applets.axf`).
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.

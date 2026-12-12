@@ -37,6 +37,11 @@
 - [ ] Escribir solo ROOTFS con el repaquetado SIN parche y comprobar que la pantalla arranca igual (primera escritura real en una partición de firmware)
 - [ ] Escribir ROOTFS parcheado y probar el CarPlay varios arranques
 
+## Fase 2d · Parche de sonido (candidato principal)
+- [x] Localizar la fuga de silencio en el cambio de fuente (`desktop.mod`) y preparar `scripts/patch_desktop.py`, validado offline
+- [ ] Escribir ROOTFS parcheado (`work/pack/d_repack.bin`) con confirmación explícita del propietario; leer dos veces y comparar
+- [ ] Probar unos 20 arranques con CarPlay; si no falla ninguno, dar por bueno; si falla, reponer el original y pasar a la segunda hipótesis
+
 ## Fase 3 · Modificaciones pequeñas y reversibles (solo si la decisión de Fase 2 lo permite)
 - [ ] Logo de arranque (código 112233, SD con carpeta `Logo`, sin tocar la imagen del firmware)
 - [ ] Cambios de `Config.ini`, uno cada vez
