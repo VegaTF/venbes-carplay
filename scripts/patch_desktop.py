@@ -8,6 +8,9 @@ FUN_e1f038b6 (source switch) mutes, switches, then unmutes only if sound was on 
   2) an overlapping switch reads "sound off" at entry (the other switch already muted) and never unmutes.
 Patch 1 redirects the null-handle branch to the restore tail; patch 2 makes the restore unconditional (ba86(1) itself
 re-checks the blocking conditions, so it only unmutes when nothing else forbids sound).
+(C) FUN_e1f08fba (set_lcd_backlight) silently does nothing unless the display driver reports "on" (ioctl 2 == 1). The boot-time
+apply of the saved brightness (FUN_e1f0a13a via applets_main) probably runs earlier than that, so the boot keeps the
+mixture.bin value (maximum). The bne at e1f0902a becomes a nop. Experimental: unverified until tested on the unit.
 (B) FUN_e1f0a8d8 is CRC32 over 0x5244 bytes of the 0x5248-byte registry, but the stored checksum sits at 0x5240, inside that
 range. The writer stores CRC(buffer with the old field inside), the loader recomputes with the new field inside: they can
 never match, so every boot logs "check_sum not match" and rebuilds factory defaults. Shortening the range to 0x5240
@@ -36,6 +39,8 @@ PATCHES = [
      'c.beqz s1,e1f038cc -> c.nop: restore always runs'),
     (0xE1F0A91E, bytes.fromhex('13064624'), bytes.fromhex('13060624'),
      'addi a2,a2,0x244 -> 0x240: settings CRC stops covering its own field'),
+    (0xE1F0902A, bytes.fromhex('e310f7fe'), bytes.fromhex('13000000'),
+     'bne a4,a5 -> nop: set_lcd_backlight applies the value even if the display driver does not report "on" yet'),
 ]
 
 

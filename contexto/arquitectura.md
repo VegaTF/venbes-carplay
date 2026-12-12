@@ -236,6 +236,13 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - `FUN_e1f0926a` (`dsk_display_lcd_on`, slot 0x88) aplica contraste, tono y saturación (`+0x34`, `+0x38`, `+0x3c`, `+0x40`) pero no la retroiluminación, y no aparece ninguna llamada a ella desde `applets` ni `leopard`; no sé quién la ejecuta (posible: el driver o el núcleo).
 - No existe un "aplicar todo" genérico: cada ajuste tiene su ruta. Un parche genérico realista es una llamada extra a los aplicadores en un punto posterior del arranque.
 
+### Brillo al arrancar: lectura de la flash y parche de prueba (2026-12-12; parche preparado, NO grabado)
+
+- Prueba del propietario: brillo al mínimo y reinicio; arranca con el brillo de siempre. Lectura de UDISK (solo lectura, dos lecturas con el mismo SHA-256; el volumen FAT12 empieza en `0xF70000`): `setting.bin` guarda el brillo (campo `+0x74` del archivo = `+0x20` de la app 0, pasó de 73 a 0), pero `mixture.bin` sigue en `ff 00 00 00`.
+- Por tanto el registro guarda bien el valor y el arranque no lo aplica. Dos causas posibles: (1) `set_lcd_backlight` (`e1f08fba`) no hace nada si el driver no contesta "encendida" (comprobación `bne` en `e1f0902a`), y la aplicación de arranque (`FUN_e921af2e` -> `e1f0a13a(0)`) ocurre demasiado pronto; (2) la escritura de `mixture.bin` no llega a la flash (no explicaría por sí sola que el arranque ignore el registro). Sin verificar.
+- Parche de prueba: `scripts/patch_desktop.py` cambia ese `bne` por un `nop` (4 bytes, ahora 9 bytes en total en `desktop.mod`). Validado offline: repack + re-extract = solo cambia `apps/desktop.mod`. Artefacto `work/pack/g_repack.bin`, ROOTFS SHA-256 esperado `36ac0bc9f855cc2c71f015979e0e78216c0c00e28003dab47f6f341273b358a9`.
+- Resultado esperado si la hipótesis 1 es cierta: tras grabarlo, el brillo guardado se aplica en el arranque. Si no cambia nada, la comprobación no era la causa y se descarta (se revierte con `-Image work\pack\f_repack.bin -Baseline work\pack\g_repack.bin`).
+
 ## Descartado
 
 - Android: 64 MB RAM / 16 MB flash, no F133 RISC-V support.
