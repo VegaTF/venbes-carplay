@@ -12,7 +12,7 @@ Rediseño de la interfaz del dispositivo (pantalla 800×480). Decidido con el pr
 - Brillo y Volumen abren un panel de cristal sobre el dock con deslizador grande y valor.
 - Ajustes: lista de pestañas a la izquierda (64 px por fila, con desplazamiento) y panel de contenido; filas de 64 px; interruptores con texto Sí/No.
 - Puntos de página: centrados en la barra superior (decidido el 2026-12-12; antes estaban sobre el dock y quedaban raros).
-- Barra superior desplegada: al tocar la hora y la fecha baja un panel de estado (Wi-Fi, Bluetooth, USB, SD, CarPlay, Android Auto, fuente) con nombre y estado en texto. Necesita comprobar si un desplegable nuevo es posible sin código; si no, pantalla aparte.
+- Barra superior desplegada: ya existe en el sistema (`pullmenu`). Se conserva con sus piezas reales: cinco accesos (pantalla apagada, Bluetooth, fondo, silencio, audio), brillo y tira de música (anterior, reproducir, siguiente); solo cambia el aspecto. Pendiente comprobar el gesto que lo abre.
 - Idiomas: solo español e inglés.
 - Arranque y carga de CarPlay/Android Auto: logotipo propio (blanco) girando en horizontal con ease-in-out y barra de carga azul; en la carga de CarPlay o Android Auto lleva un texto debajo. El giro 3D real solo sería posible como secuencia de imágenes; sin comprobar.
 
@@ -24,3 +24,6 @@ Rediseño de la interfaz del dispositivo (pantalla 800×480). Decidido con el pr
 ## Pendiente
 - Textos reales en `lang.bin` (los de los bocetos son provisionales).
 - Icono de Android Auto (provisional).
+
+## Alcance
+El rediseño aplica a TODAS las pantallas (decidido el 2026-12-12): home, barra superior, panel desplegado, dock y sus paneles, Ajustes, Salida de audio (FM/AUX), Bluetooth (llamadas, marcador, agenda, registro, música, ajustes), USB y SD (explorador, música, vídeo, foto), Calendario, Calculadora, Hora y fecha, Link/CarPlay/Android Auto (pasos de conexión), avisos y diálogos, salvapantallas, actualización y menús de fábrica.

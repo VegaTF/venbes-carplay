@@ -75,3 +75,14 @@
 - [ ] Parte 3: resto de pantallas
 - [ ] Logotipo de arranque y analizar si la barra puede animarse
 - [ ] Deshacer el gancho de brillo en el primer flasheo de interfaz (partir de `work/pack/g_tree`)
+
+### Pantallas del rediseño (84 layouts en `appres/layout`, agrupadas)
+- [ ] Núcleo: `headbar`, `desktop` + 4 páginas, `pullmenu`, `dialog/*` (brillo, volumen, avisos, confirmación), `spinner_dlg`
+- [ ] Ajustes: `setting/*` (19), `calibrate`
+- [ ] Audio: `audio/*` (FM, AUX, teléfono, altavoz), `eq`, `eq_balance`, `videoin`
+- [ ] Bluetooth: `bt/*` (marcador, agenda, registro, llamadas, música, ajustes, carga)
+- [ ] USB y SD: `explorer/*`, `music`, `photo/*`, `movie/*`
+- [ ] Calendario, calculadora (`calendar`, `calculator/*`), hora y fecha (`setting/time`)
+- [ ] Link: `link/*`, `cpl/*`, `aoa/*`, `mir/*`
+- [ ] Otros: `standby`, `update/fw_update`, menús de fábrica
+- [ ] Herramienta de vista previa: renderizar los JSON con los PNG nuevos en el PC para revisar cada pantalla antes de flashear
