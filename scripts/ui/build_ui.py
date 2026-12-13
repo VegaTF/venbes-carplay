@@ -248,10 +248,40 @@ def use_row_images(tree, width):
 
 
 def build_wallpaper(tree):
-    # bg0 is the factory default wallpaper; the other four stay as user choices
-    wall = assets.wallpaper()
-    wall.save(tree.path('img/setting/bg0.jpg'), quality=92, subsampling=0, progressive=False, optimize=False)
-    assets.save(assets.wallpaper_thumb(wall), tree.path('img/setting/small_bg0.png'))
+    # all five wallpapers stay dark so the glass UI reads on any of them; bg0 is the factory default
+    for i in range(len(assets.WALLPAPERS)):
+        wall = assets.wallpaper_variant(i)
+        wall.save(tree.path('img/setting/bg%d.jpg' % i), quality=92, subsampling=0, progressive=False, optimize=False)
+        assets.save(assets.wallpaper_thumb(wall, *THUMB), tree.path('img/setting/small_bg%d.png' % i))
+    page = tree.layout('setting/wallpaper.json')
+    page['attribute']['pos'] = '0,0,%d,%d' % SETTINGS_CONTENT[2:]
+    gap = 14
+    left = (SETTINGS_CONTENT[2] - 3 * THUMB[0] - 2 * gap) // 2
+    place(page, 'label_2', '20,8,400,40', textalign='left|vcenter', textpad='0,0,0,0')
+    place(page, 'ctnWallpaper', '%d,56,%d,%d' % (left, 3 * THUMB[0] + 2 * gap, 2 * THUMB[1] + gap))
+    for i in range(len(assets.WALLPAPERS)):
+        col, row = i % 3, i // 3
+        place(page, 'btnBgd%d' % i, '%d,%d,%d,%d' % (left + col * (THUMB[0] + gap), 56 + row * (THUMB[1] + gap), THUMB[0], THUMB[1]))
+    tree.write_layout('setting/wallpaper.json', page)
+
+
+THUMB = (152, 90)
+# white logo on transparent background; kept out of the repo
+LOGO = os.environ.get('UI_LOGO', 'work/ui/logo.png')
+BOOT_FRAMES = 5  # sys_config.fex [mixture_para] startup_ani_total_frame
+
+
+def build_boot_logo(tree):
+    """stalogo0..N.bin are JPEG frames that mixture.mod shows at boot, one every startup_ani_inter_time ms."""
+    from PIL import Image
+    if not os.path.exists(LOGO):
+        print('boot logo skipped: %s not found' % LOGO)
+        return
+    logo = Image.open(LOGO).convert('RGBA')
+    res = os.path.join(os.path.dirname(tree.root), 'res')
+    for i in range(BOOT_FRAMES):
+        frame = assets.boot_frame(logo, (i + 1) / BOOT_FRAMES)
+        frame.save(os.path.join(res, 'stalogo%d.bin' % i), 'JPEG', quality=90, subsampling=0, progressive=False, optimize=False)
 
 
 def build_settings(tree):
@@ -260,9 +290,8 @@ def build_settings(tree):
     tx, ty, tw, th = SETTINGS_TABS
     assets.save(assets.glass(cw, ch, 28, 34, 20, line=44, edge=56), os.path.join(img, 'content_bg.png'))
     assets.save(assets.transparent(tw, th), os.path.join(img, 'tab_bg.png'))
-    # translucent so the tab text stays readable whether the engine draws it above or below the selection
-    sel = assets.with_mask(Image_new(tw, 44, theme.ACCENT, 92), assets.rounded_mask(tw, 44, 16))
-    sel.alpha_composite(assets.with_mask(Image_new(4, 24, theme.ACCENT), assets.rounded_mask(4, 24, 2)), (6, 10))
+    # light pill: the code paints the selected tab text #0055ff (hard-coded in leopard.mod), which needs a light ground
+    sel = assets.with_mask(Image_new(tw, 44, theme.TEXT, 245), assets.rounded_mask(tw, 44, 16))
     assets.save(sel, os.path.join(img, 'chk_sel.png'))
 
     row = assets.transparent(cw, 64)
@@ -308,24 +337,25 @@ def build_settings(tree):
     tree.write_layout('setting/display.json', page)
     page = tree.layout('setting/time.json')
     page['attribute']['pos'] = '0,0,%d,%d' % (cw, ch)
-    columns = (('rollerYear', 'label_2', 74, 96), ('rollerMonth', 'label_3', 176, 56), ('rollerDay', 'label_4', 236, 56),
-               ('rollerHour', 'label_5', 332, 56), ('rollerMinute', 'label_6', 392, 56))
+    columns = (('rollerYear', 'label_2', 62, 96), ('rollerMonth', 'label_3', 172, 60), ('rollerDay', 'label_4', 240, 60),
+               ('rollerHour', 'label_5', 326, 60), ('rollerMinute', 'label_6', 394, 60))
     for roller, label, x, w in columns:
         place(page, roller, '%d,96,%d,147' % (x, w))
-        place(page, label, '%d,56,%d,36' % (x - 14, w + 28), textalign='center|vcenter')
+        place(page, label, '%d,56,%d,36' % (x - 10, w + 20), textalign='center|vcenter')
     # images drawn at exactly the box size: one glass column per roller, and a cover that dims the rows
     # above and below the selected one
     left, top, height = 66, 96, 147
     width = columns[-1][2] + columns[-1][3] + 8 - left
     picker = assets.transparent(width, height)
     cover = assets.transparent(width, height)
-    row = height // 3
+    band_h = 36
+    band_y = (height - band_h) // 2
     for _, _, x, w in columns:
         picker.alpha_composite(assets.glass(w, height, 14, 14, 6), (x - left, 0))
-        band = assets.with_mask(Image_new(w, row, theme.ACCENT, 50), assets.rounded_mask(w, row, 10))
-        picker.alpha_composite(band, (x - left, row))
-        for y0 in (0, 2 * row + (height - 3 * row)):
-            cover.alpha_composite(Image_new(w, row, (5, 7, 11), 120), (x - left, y0))
+        band = assets.with_mask(Image_new(w, band_h, theme.ACCENT, 70), assets.rounded_mask(w, band_h, 10))
+        picker.alpha_composite(band, (x - left, band_y))
+        cover.alpha_composite(Image_new(w, band_y, (5, 7, 11), 110), (x - left, 0))
+        cover.alpha_composite(Image_new(w, height - band_y - band_h, (5, 7, 11), 110), (x - left, band_y + band_h))
     assets.save(picker, os.path.join(img, 'time_bg.png'))
     assets.save(cover, os.path.join(img, 'time_bg1.png'))
     place(page, 'backgd_1', '%d,%d,%d,%d' % (left, top, width, height))
@@ -517,7 +547,16 @@ TEXTS.update({
     'setting_set_mic': T('Microphone', 'Micrófono'),
     'setting_set_touch_learn': T('Touch learning', 'Aprendizaje táctil'),
     'setting_set_interface': T('Interface', 'Interfaz'),
-    'setting_set_mic_gain': T('Mic gain', 'Ganancia del micrófono'),
+    'setting_set_mic_gain': T('Mic', 'Micrófono'),
+    'setting_set_radio_gain': T('Radio', 'Radio'),
+    'setting_set_dvd_gain': T('DVD', 'DVD'),
+    'setting_set_media_gain': T('Media', 'Multimedia'),
+    'setting_set_bt_music_gain': T('BT music', 'Música BT'),
+    'setting_set_aux_gain': T('AUX', 'AUX'),
+    'setting_set_ipod_gain': T('iPod', 'iPod'),
+    'setting_set_ringtone_gain': T('Ringtone', 'Tono'),
+    'setting_set_gps_gain': T('GPS', 'GPS'),
+    'setting_set_bt_call_gain': T('BT call', 'Llamada BT'),
     'setting_set_prev': T('Previous', 'Anterior'),
     'setting_set_play': T('Play', 'Reproducir'),
     'setting_set_next': T('Next', 'Siguiente'),
@@ -594,6 +633,7 @@ def main():
     build_settings(tree)
     use_row_images(tree, SETTINGS_CONTENT[2])
     build_wallpaper(tree)
+    build_boot_logo(tree)
     update_lang(tree)
     check_layouts(Tree(args.base), tree)
     check_desktop_pages(tree)

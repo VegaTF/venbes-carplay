@@ -84,11 +84,12 @@ def transparent(w, h):
 
 
 def nav_button(icon, pressed):
-    """Glass pill 52x44 centred in a 64x56 touch image."""
+    """Opaque pill 52x44 centred in a 64x56 touch image. Opaque because the bar also floats over the CarPlay
+    video, where a translucent fill shows up washed out."""
     img = transparent(theme.NAV_W, theme.BAR_H)
-    pill = glass(52, 44, 14, 40 if pressed else 18, 28 if pressed else 10)
-    if pressed:
-        pill.alpha_composite(Image.new('RGBA', (52, 44), theme.ACCENT + (70,)))
+    fill = theme.ACCENT_2 if pressed else theme.SURFACE
+    pill = with_mask(Image.new('RGBA', (52, 44), fill + (255,)), rounded_mask(52, 44, 14))
+    pill.alpha_composite(with_mask(Image.new('RGBA', (52, 44), (255, 255, 255, 46)), ring_mask(52, 44, 14, 1)))
     img.alpha_composite(pill, ((theme.NAV_W - 52) // 2, (theme.BAR_H - 44) // 2))
     paste_center(img, svgicons.draw_icon(icon, 28), theme.NAV_W / 2, theme.BAR_H / 2)
     return img
@@ -248,3 +249,39 @@ def wallpaper_thumb(img, w=200, h=118):
     out = with_mask(thumb, rounded_mask(w, h, 16))
     out.alpha_composite(with_mask(Image.new('RGBA', (w, h), (255, 255, 255, 60)), ring_mask(w, h, 16, 1)))
     return out
+
+
+WALLPAPERS = (
+    # (top colour, bottom colour, glow colour, glow strength, glow centre as fractions of the frame)
+    ((11, 14, 20), (4, 5, 8), theme.ACCENT, 0.22, (0.78, -0.15)),
+    ((8, 14, 30), (3, 5, 12), (30, 90, 200), 0.30, (0.20, 0.10)),
+    ((6, 16, 20), (3, 6, 9), (20, 150, 160), 0.20, (0.85, 0.95)),
+    ((6, 6, 8), (0, 0, 0), theme.ACCENT, 0.08, (0.50, -0.30)),
+    ((18, 18, 20), (7, 7, 9), (255, 255, 255), 0.05, (0.50, 0.00)),
+)
+
+
+def wallpaper_variant(index, w=1024, h=600):
+    import numpy as np
+    top, bottom, glow_rgb, strength, (gx, gy) = WALLPAPERS[index]
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    t = (y / h)[..., None]
+    rgb = np.array(top, np.float32) * (1 - t) + np.array(bottom, np.float32) * t
+    glow = np.exp(-(((x - w * gx) / (w * 0.55)) ** 2 + ((y - h * gy) / (h * 0.75)) ** 2))[..., None]
+    rgb += glow * np.array(glow_rgb, np.float32) * strength
+    rgb += np.random.default_rng(7 + index).uniform(-1.2, 1.2, rgb.shape)
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGB')
+
+
+def boot_frame(logo, progress, w=800, h=480):
+    """Boot screen frame: wallpaper, centred logo and a loading bar filled to `progress` (0..1)."""
+    img = wallpaper_variant(0, w, h).convert('RGBA')
+    mark = logo.copy()
+    mark.thumbnail((150, 150), Image.LANCZOS)
+    img.alpha_composite(mark, ((w - mark.width) // 2, 200 - mark.height // 2))
+    bar_w, bar_h, bar_y = 220, 4, 320
+    x0 = (w - bar_w) // 2
+    img.alpha_composite(with_mask(Image.new('RGBA', (bar_w, bar_h), (255, 255, 255, 40)), rounded_mask(bar_w, bar_h, 2)), (x0, bar_y))
+    fill = max(bar_h, int(bar_w * progress))
+    img.alpha_composite(with_mask(Image.new('RGBA', (fill, bar_h), theme.ACCENT + (255,)), rounded_mask(fill, bar_h, 2)), (x0, bar_y))
+    return img.convert('RGB')

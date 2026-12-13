@@ -35,7 +35,8 @@ def is_active(stem):
 def toggle(on):
     w, h = 88, 37
     img = assets.transparent(w, h)
-    pill = Image.new('RGBA', (w, h), theme.ACCENT_2 + (255,) if on else (255, 255, 255, 56))
+    # opaque in both states: the engine may stack the on and off images, so neither may show through
+    pill = Image.new('RGBA', (w, h), theme.ACCENT_2 + (255,) if on else (58, 63, 72, 255))
     img.alpha_composite(assets.with_mask(pill, assets.rounded_mask(w, h, h // 2)))
     knob = assets.with_mask(Image.new('RGBA', (31, 31), (255, 255, 255, 255)), assets.rounded_mask(31, 31, 15))
     img.alpha_composite(knob, (w - 34 if on else 3, 3))
@@ -81,10 +82,11 @@ def skin_image(im, stem):
     surface_share = ((~glyph) & opaque & ~warm).sum() / opaque.sum()
     if surface_share < 0.2:
         if warm.sum() / opaque.sum() > 0.3:
-            out = np.zeros_like(arr)
-            out[..., :3] = np.array(theme.TEXT) / 255
-            out[..., 3] = a
-            return Image.fromarray((out * 255).astype(np.uint8), 'RGBA')
+            out = arr.copy()
+            # solid warm shapes (digits, glyphs) turn white; a faint warm glow (selected tabs) turns accent blue
+            colour = theme.TEXT if a[opaque].mean() > 0.5 else theme.ACCENT
+            out[..., :3] = np.where(warm[..., None], np.array(colour) / 255, arr[..., :3])
+            return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8), 'RGBA')
         return None
     mask = a.copy()
     if (a > 0.99).mean() > 0.97 and w >= 80 and h >= 30:
@@ -116,6 +118,8 @@ def skin_folder(appres, folder):
             continue
         path = os.path.join(root, name)
         stem = name[:-4].lower()
+        if stem.startswith('small_bg'):
+            continue  # wallpaper thumbnails are redrawn from the wallpapers
         im = Image.open(path).convert('RGBA')
         w, h = im.size
         if stem in ('on', 'off') and (w, h) == (88, 37):
