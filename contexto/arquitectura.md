@@ -341,4 +341,4 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - **Carga de CarPlay**: la dibuja `carplay.mod` por código (cadena "Loading"), no hay layout ni imagen; cambiarla exige parchear el binario: pendiente.
 - Imagen candidata actual: ver `contexto/tareas.md`.
 - **Botones de multimedia** (`music`, `bt`, `explorer`, `audio`): son mosaicos opacos con brillo cian; la regla de "foto" los dejaba intactos. Se restilan siempre, salvo las ilustraciones (`icon`, `album`...).
-- **Rueda de hora** (`roller`, `visiblecnt 3`, `linespace 16`): en la pantalla se ven 3 filas a ~38 px con la seleccionada la última (centros a 7, 44 y 82 px del borde superior), no centrada en la caja. Fondo y banda ajustados a esa medida.
+- **Rueda de hora** (`roller`, `visiblecnt 3`, `linespace 16`): en la pantalla se ven 3 filas a ~38 px y la seleccionada es la del medio (centros a ~105, 145 y 183 px de la página); debajo de la tercera no pinta nada. Fondo y banda ajustados a esa medida.

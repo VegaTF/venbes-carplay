@@ -366,13 +366,13 @@ def build_settings(tree):
     for roller, label, x, w in columns:
         place(page, roller, '%d,96,%d,147' % (x, w))
         place(page, label, '%d,42,%d,36' % (x - 10, w + 20), textalign='center|vcenter')
-    # the roller shows 3 rows (visiblecnt) about 38 px apart, the selected one last; photo of 2026-12-13 measured
-    # row centres at 7, 44 and 82 px from the roller top, so the panel and its band are fitted to that, not to the box
+    # the roller shows 3 rows (visiblecnt) about 38 px apart and the selected one is the middle row; photos of
+    # 2026-12-13 put the row centres at about 105, 145 and 183 px of the page, so the band is fitted to 145
     left, top, height = 52, 82, 126
     width = columns[-1][2] + columns[-1][3] + 12 - left
     picker = assets.glass(width, height, 18, 16, 8)
     band = assets.with_mask(Image_new(width - 12, 40, theme.ACCENT, 90), assets.rounded_mask(width - 12, 40, 12))
-    picker.alpha_composite(band, (6, 96 + 82 - top - 20))
+    picker.alpha_composite(band, (6, 145 - top - 20))
     assets.save(picker, os.path.join(img, 'time_bg.png'))
     assets.save(assets.transparent(width, height), os.path.join(img, 'time_bg1.png'))
     place(page, 'backgd_1', '%d,%d,%d,%d' % (left, top, width, height))
