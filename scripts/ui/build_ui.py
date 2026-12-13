@@ -426,9 +426,15 @@ def build_settings(tree):
         y, h = (int(v) for v in el['pos'].split(',')[1::2])
         place(page, value, '%d,%d,48,%d' % (cw - 68, y, h), textalign='right|vcenter', textpad='0,0,0,0')
     place(page, 'label_2', '20,8,400,40', textalign='left|vcenter', textpad='0,0,0,0')
+    # the display driver ignores hue (owner checked: the slider never changes the picture), so its row goes
+    for name in ('backgd_4', 'label_5', 'sldHue', 'lblHue'):
+        hide(page, name)
+    for name in ('backgd_3', 'label_6', 'sldSaturation', 'lblSaturation'):
+        x, y, w, h = (int(v) for v in find(page, name)[0][1]['pos'].split(','))
+        place(page, name, '%d,%d,%d,%d' % (x, y - 64, w, h))
     assets.save(assets.dialog_button(150, 56), os.path.join(img, 'default_btn.png'))
-    place(page, 'btnDefault', '%d,326,150,56' % ((cw - 150) // 2))
-    place(page, 'label_7', '%d,326,150,56' % ((cw - 150) // 2))
+    place(page, 'btnDefault', '%d,262,150,56' % ((cw - 150) // 2))
+    place(page, 'label_7', '%d,262,150,56' % ((cw - 150) // 2))
     tree.write_layout('setting/display.json', page)
     page = tree.layout('setting/time.json')
     page['attribute']['pos'] = '0,0,%d,%d' % (cw, ch)
@@ -923,6 +929,7 @@ def main():
     build_desktop(tree)
     build_link(tree)
     build_bt_extras(tree)
+    build_connecting(tree)
     build_pullmenu(tree)
     build_dialogs(tree)
     build_notices(tree)
