@@ -360,3 +360,25 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - Caché de imágenes: 64 entradas (`lv_img_cache_set_size(0x40)` en `e182288a`); cada imagen se decodifica una vez.
 - Conclusión: si va a ~20 fps, el límite es el coste de cada fotograma (dibujo por CPU de 800×480 a 32 bits, mezcla alfa y copia al framebuffer por una DDR2 de 16 bits), no un parámetro. Falta medirlo (vídeo a cámara lenta) y comparar con el diseño original.
 - Medición con vídeo del propietario (2026-12-13, móvil a 30 fps, deslizando páginas del home): la imagen cambia en casi todos los fotogramas del movimiento, así que la interfaz dibuja al menos al ritmo de la cámara (~30 fps; el vídeo no permite ver más). Casi todos los fotogramas muestran una doble imagen (copia nítida y otra tenue desplazada): persistencia del panel LCD (respuesta lenta del píxel), no tirones de dibujo. El propietario confirma que el diseño original iba igual. Conclusión: la sensación de poca fluidez viene sobre todo del panel (hardware); no hay parámetro de software que la mejore. Se da por cerrado.
+
+## Auditoría del audio de CarPlay (2026-12-13, leído en el código; ninguna hipótesis probada en la unidad)
+
+Contexto nuevo: los 20 arranques sin fallo se hicieron en casa con fuente de enchufe; en el coche (USB de la radio o mechero, salida por cable AUX a la radio) ha fallado 2 de 3 veces.
+
+Cadena de sonido leída:
+- `desktop.mod` `FUN_e1f0ba86(on)` (slot `0x350`) es el único silenciador del sistema: pin `mute_io` PG12 (`sys_config [mute_para]`, `high_mute = 0`; `aux_mute_io` no está configurado, así que no actúa) y mensaje al micro auxiliar `0x83` (silenciar) / `0x84` (activar). Con `app0+0x58 == 0` (valor de esta unidad) el silencio es siempre el duro (pin + micro).
+- `ba86(1)` solo activa si: volumen guardado (`app11[0]`, o `[1]` en llamada) distinto de 0, silencio de usuario `b7fc` apagado y modo de salida `app0+0xfc` fuera de {1,2,3}. Si no, vuelve a silenciar. En `setting.bin` (lectura del 13-12): `+0xfc = 0`, `+0x58 = 0`, volúmenes 18 y 25.
+- Silencio de usuario `FUN_e1f09f7a` (slot `0xd30`): guarda el volumen y fija 0 con `c7d4`, que escribe ese 0 en `app11`, persistente desde el parche de la suma. El botón Silencio (`applets FUN_e92154f4`) alterna ese estado y llama `ba86(!muted)`: pulsarlo dos veces reenvía `0x84` y libera el pin.
+- Volumen (`applets FUN_e9215254`): cambia el volumen sin llamar a `ba86(1)` salvo que el silencio de usuario estuviera activo. Por eso subir el volumen no despierta un silencio duro.
+- Apertura del audio de CarPlay (`applets` caso init `e9220070`): abre `/dev/audio_play3` (`FUN_e9226dc0`) o `play6`, arranca `soft_vol`, y si la fuente no es `0x49` la fija por `b:\USER\AUX` ioctl 4. El resultado de la apertura no se comprueba. Si `play3` ya estaba abierto devuelve OK sin limpiar la marca de cierre `e924a928`; si falla, no reintenta. Con la marca a 1 `FUN_e9226f86` descarta todo el audio. El caso exit (`e92200f4`) solo cierra el dispositivo cuando su parámetro es 0.
+- `carplay.mod`: el audio principal solo se entrega con `AudioSetEnable` (`+0x84`) a 1; MEDIA_STOP lo pone a 0 y un retardo lo reactiva (sin mapear del todo).
+- Arranque (`applets FUN_e921af2e`): fija volumen, envía `0x82` al micro, fija la fuente (`slot 0xc68`, `0x49` o `0x40`) y no desilencia si `app0+0x58 == 0`; el sonido llega con el primer cambio de fuente (el parcheado). El gancho de ajustes de pantalla está en esta función pero solo toca pantalla y retroiluminación (`FUN_e1f0a186` no llama al silencio).
+
+Hipótesis ordenadas (con la prueba que las separa):
+- A. Silencio duro sin restaurar por un camino distinto del parcheado. Se arregla con Silencio dos veces.
+- D. (Nueva, propia del coche) El micro auxiliar se reinicia por una caída de tensión (arranque del motor) y vuelve a su estado por defecto mientras el F133 sigue vivo: nadie le reenvía `0x84` ni la fuente. También se arregla con Silencio dos veces; se distingue de A arrancando el motor antes de encender la pantalla.
+- B. Apertura de `play3` fallida o marca de cierre atascada en `applets.axf`. Solo afecta a CarPlay (el USB suena) y se arregla reconectando CarPlay.
+- C. `AudioSetEnable` a 0 tras MEDIA_STOP en `carplay.mod`. Igual que B en las pruebas.
+- Baja: el gancho de ajustes de pantalla (no toca audio) y la alimentación en sí (falla igual con dos fuentes).
+
+Arreglos posibles según el resultado: A y D, un vigilante en el hilo del gancho que cada pocos segundos reafirme el estado (`ba86(1)` respeta sus propios bloqueos, y reenvía `0x84` y el pin); B, parche de `FUN_e9226dc0` para reintentar la apertura y limpiar la marca cuando el dispositivo ya está abierto; C, estudiar el reactivado en `carplay.mod`.
