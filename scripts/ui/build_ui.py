@@ -352,6 +352,21 @@ def build_boot_logo(tree):
         frame.save(os.path.join(res, 'stalogo%d.bin' % i), 'JPEG', quality=90, subsampling=0, progressive=False, optimize=False)
 
 
+def build_connecting(tree):
+    """Phone-connecting overlay: same look as the boot screen (wallpaper and logo) with the spinner in place of the bar."""
+    from PIL import Image
+    if not os.path.exists(LOGO):
+        print('connecting screen skipped: %s not found' % LOGO)
+        return
+    logo = Image.open(LOGO).convert('RGBA')
+    assets.save(assets.boot_frame(logo, 0, bar=False).convert('RGBA'), tree.path('img/link/connecting_bg.png'))
+    data = tree.layout('link/connect_dlg.json')
+    place(data, 'backgd_2', '0,0,%d,%d' % (theme.SCREEN_W, theme.SCREEN_H), bgimage='img/link/connecting_bg.png', osdalpha=255)
+    place(data, 'spinner_1', '%d,300,40,40' % (theme.SCREEN_W // 2 - 20), arcolor='#1F2A38', indicolor='#0A84FF')
+    place(data, 'lblConnecting', '%d,352,224,50' % (theme.SCREEN_W // 2 - 112))
+    tree.write_layout('link/connect_dlg.json', data)
+
+
 def build_settings(tree):
     img = tree.path('img/setting')
     cx, cy, cw, ch = SETTINGS_CONTENT

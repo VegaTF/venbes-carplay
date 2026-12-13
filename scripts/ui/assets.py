@@ -273,12 +273,14 @@ def wallpaper_variant(index, w=1024, h=600):
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGB')
 
 
-def boot_frame(logo, progress, w=800, h=480):
+def boot_frame(logo, progress, w=800, h=480, bar=True):
     """Boot screen frame: wallpaper, centred logo and a loading bar filled to `progress` (0..1)."""
     img = wallpaper_variant(0, w, h).convert('RGBA')
     mark = logo.copy()
     mark.thumbnail((150, 150), Image.LANCZOS)
     img.alpha_composite(mark, ((w - mark.width) // 2, 200 - mark.height // 2))
+    if not bar:
+        return img.convert('RGB')
     bar_w, bar_h, bar_y = 220, 4, 320
     x0 = (w - bar_w) // 2
     img.alpha_composite(with_mask(Image.new('RGBA', (bar_w, bar_h), (255, 255, 255, 40)), rounded_mask(bar_w, bar_h, 2)), (x0, bar_y))
