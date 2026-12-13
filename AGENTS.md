@@ -4,9 +4,9 @@ Personal, educational project: fix the Bluetooth/CarPlay failure of a VENBES 7" 
 
 ## Stack and commands
 
-- No own code yet. Third-party tools: `d1s-melis-tools` (`dump_tool`, `img_tool`, `compile_fex`, `data_renderer`) and `xfel`, both in `repos/` (ignored).
-- Work machine for the flash dump: Windows PC, USB-C to USB-A cable (no USB-A to USB-A). FEL mode on Windows needs a libusb driver: justify and ask before installing.
-- Commands: Pendiente (defined in Phase 1, Windows equivalents of the Linux procedure are unverified).
+- Own code: byte patches and the interface build in `scripts/`, xfel build and flashing in `tools/`. Full pipeline (dump, extract, patch, build UI, pack, flash, restore) in `README.md`.
+- Third-party tools: `d1s-melis-tools` (`dump_tool`) and `xfel` with `patches/`, in `repos/` (ignored). Windows PC, LLVM in `C:\Program Files\LLVM\bin`, Python with Pillow.
+- Status (2026-12-13): project closed. Installed: sound fix, settings checksum, boot-time display settings hook, microphone Save button, full interface redesign. Repository public.
 
 ## Project rules
 

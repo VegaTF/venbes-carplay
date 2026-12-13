@@ -1,5 +1,7 @@
 # Tareas
 
+**Cerrado el 2026-12-13.** Instalado y comprobado en la pantalla: sonido de CarPlay, ajustes que se guardan y se aplican al arrancar, botón Guardar del micrófono y rediseño completo (incluidas Link, el menú sobre CarPlay, Bluetooth y la pantalla de conexión). Descartado: reloj (sin pila de RTC), tono (el controlador lo ignora) y más fps (límite del panel). Sin grabar: `patch_carplay.py`. Las fases de abajo quedan como registro.
+
 ## Fase 0 · Sin riesgo
 - [x] Probar si "Interface setting" pide código de fábrica y qué contiene (código 888888; todas las interfaces activadas)
 - [x] Listar y fotografiar las opciones exactas de Interface setting y de los demás submenús que abre 888888 (en `contenido.md`)
