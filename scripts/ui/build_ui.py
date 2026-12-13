@@ -655,7 +655,19 @@ def main():
     update_lang(tree)
     check_layouts(Tree(args.base), tree)
     check_desktop_pages(tree)
+    add_settings_hook(tree)
     print('built', tree.root)
+
+
+def add_settings_hook(tree):
+    """applets.axf with the boot hook that re-applies the saved Display settings (scripts/build_applets_hook.py)."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'build_applets_hook.py')
+    spec = importlib.util.spec_from_file_location('build_applets_hook', path)
+    hook = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hook)
+    applets = os.path.join(os.path.dirname(tree.root), 'apps', 'applets.axf')
+    hook.main(applets, applets)
 
 
 # Status widgets the desktop code reads through slidepage getView(index) without a null check (leopard.mod).
