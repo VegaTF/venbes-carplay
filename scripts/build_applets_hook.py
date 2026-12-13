@@ -26,9 +26,7 @@ SYMBOLS = {
     # desktop.mod export table slots (same calls as the Display page, FUN_e9219e54 without its factory restore)
     'SLOT_GET_APP_PARA': 0xE1F00018, 'SLOT_SET_BRIGHT': 0xE1F000B0, 'SLOT_SET_CONTRAST': 0xE1F000C0,
     'SLOT_SET_HUE': 0xE1F000D0, 'SLOT_SET_SATURATION': 0xE1F000E0, 'SLOT_SET_ENHANCE': 0xE1F00120,
-    'SLOT_APPLY_BACKLIGHT': 0xE1F00D48, 'SLOT_FLUSH': 0xE1F00010,
-    # esTIME syscall wrappers: get/set date (u16 year, u8 month, u8 day) and time (u8 hour, minute, second)
-    'FN_GET_DATE': 0xE9221938, 'FN_GET_TIME': 0xE9221950, 'FN_SET_DATE': 0xE9221968, 'FN_SET_TIME': 0xE9221980,
+    'SLOT_APPLY_BACKLIGHT': 0xE1F00D48,
 }
 
 

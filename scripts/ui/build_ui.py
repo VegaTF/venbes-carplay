@@ -115,8 +115,9 @@ def build_headbar(tree):
     place(data, 'backgd_1', '0,0,%d,%d' % (theme.SCREEN_W, theme.BAR_H))
     place(data, 'btn_return', '16,0,%d,%d' % (theme.NAV_W, theme.BAR_H))
     place(data, 'btn_home', '80,0,%d,%d' % (theme.NAV_W, theme.BAR_H))
-    place(data, 'label_date_time', '440,8,276,40', textpad='0,0,0,0')
-    place(data, 'label_week_day', '722,8,54,40', textpad='0,0,0,0', textalign='left|vcenter')
+    # no RTC battery: the clock is wrong after every power cut, so the owner chose not to show it (2026-12-13)
+    hide(data, 'label_date_time')
+    hide(data, 'label_week_day')
     for key, el in data.items():
         name = el.get('name', '') if isinstance(el, dict) else ''
         if name.startswith(('imgview_', 'backgd_')) and name != 'backgd_1' or name == 'btn_vol':
@@ -655,8 +656,17 @@ def main():
     update_lang(tree)
     check_layouts(Tree(args.base), tree)
     check_desktop_pages(tree)
+    hide_screensaver_clock(tree)
     add_settings_hook(tree)
     print('built', tree.root)
+
+
+def hide_screensaver_clock(tree):
+    """The screensaver only shows the clock; without it the screen just goes dark until touched."""
+    data = tree.layout('standby.json')
+    hide(data, 'lblTime')
+    hide(data, 'backgd_1')
+    tree.write_layout('standby.json', data)
 
 
 def add_settings_hook(tree):
