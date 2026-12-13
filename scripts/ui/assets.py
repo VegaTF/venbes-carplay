@@ -285,3 +285,25 @@ def boot_frame(logo, progress, w=800, h=480):
     fill = max(bar_h, int(bar_w * progress))
     img.alpha_composite(with_mask(Image.new('RGBA', (fill, bar_h), theme.ACCENT + (255,)), rounded_mask(fill, bar_h, 2)), (x0, bar_y))
     return img.convert('RGB')
+
+
+def audio_tab(icon, active, w=200, h=78):
+    """Tab of the audio output bar: icon on top, the layout puts the label in the lower 30 px."""
+    img = transparent(w, h)
+    if active:
+        pill = with_mask(Image.new('RGBA', (w - 12, h - 8), theme.ACCENT_2 + (255,)), rounded_mask(w - 12, h - 8, 18))
+    else:
+        pill = glass(w - 12, h - 8, 18, 14, 6)
+    img.alpha_composite(pill, (6, 4))
+    paste_center(img, svgicons.draw_icon(icon, 26), w / 2, 25)
+    return img
+
+
+def source_picture(icon, w=800, h=480, cx=400, cy=200):
+    """Full-page picture of an audio output: one large glass disc with the source icon."""
+    img = transparent(w, h)
+    d = 168
+    disc = glass(d, d, d // 2, 22, 10, line=40)
+    img.alpha_composite(disc, (cx - d // 2, cy - d // 2))
+    paste_center(img, svgicons.draw_icon(icon, 84, stroke=1.6), cx, cy)
+    return img

@@ -18,6 +18,9 @@ import theme
 
 ACTIVE_WORDS = ('sel', 'push', 'press', 'focus', 'active', 'down')
 SKIP_FOLDERS = ('desktop', 'headbar', 'pullmenu')
+# media screens draw their buttons as opaque dark tiles with a cyan glow: the photo test would keep them
+BUTTON_FOLDERS = ('music', 'bt', 'explorer', 'videoin', 'movie', 'photo', 'audio')
+ARTWORK = ('icon', 'album', 'artist', 'title')
 
 
 def hsv(arr):
@@ -60,7 +63,7 @@ def slider_part(kind, w, h):
     return img
 
 
-def skin_image(im, stem):
+def skin_image(im, stem, force=False):
     w, h = im.size
     if min(w, h) < 6:
         return None
@@ -72,7 +75,7 @@ def skin_image(im, stem):
     hue, sat, val, mn = hsv(arr)
     lum = arr[..., :3].mean(-1)
     solid = (a > 0.95).mean()
-    if solid > 0.9 and lum[opaque].std() > 0.15 and w * h > 3000:
+    if not force and solid > 0.9 and lum[opaque].std() > 0.15 and w * h > 3000:
         return None  # photo or artwork
     white = mn > 0.78
     green = (hue > 80) & (hue < 170) & (sat > 0.45) & (val > 0.45)
@@ -131,7 +134,7 @@ def skin_folder(appres, folder):
         elif stem in ('sl_p', 'slid_flag', 'sld_point'):
             new = slider_part('knob', w, h)
         else:
-            new = skin_image(im, stem)
+            new = skin_image(im, stem, force=folder in BUTTON_FOLDERS and stem not in ARTWORK)
         if new is not None:
             new.save(path)
             changed += 1

@@ -339,4 +339,6 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - **Sobre el vídeo de CarPlay** la capa de interfaz se ve con los rellenos translúcidos lavados a blanco (fotos 2026-12-13): lo que flota sobre CarPlay (barra superior) va opaco.
 - **Arranque**: `res/stalogo0..4.bin` (JPEG 800×480) son los 5 fotogramas de `startup_ani_total_frame` (100 ms cada uno). Más fotogramas o más tiempo exige tocar `sys_config.fex` en bootA (fuera de la ROOTFS): pendiente.
 - **Carga de CarPlay**: la dibuja `carplay.mod` por código (cadena "Loading"), no hay layout ni imagen; cambiarla exige parchear el binario: pendiente.
-- Imagen candidata actual: ROOTFS SHA-256 `41fb529a36e8e2e9fff35086c8159b9a74790d02ac97ae8cfc19b195f432f36c`.
+- Imagen candidata actual: ver `contexto/tareas.md`.
+- **Botones de multimedia** (`music`, `bt`, `explorer`, `audio`): son mosaicos opacos con brillo cian; la regla de "foto" los dejaba intactos. Se restilan siempre, salvo las ilustraciones (`icon`, `album`...).
+- **Rueda de hora** (`roller`, `visiblecnt 3`, `linespace 16`): en la pantalla se ven 3 filas a ~38 px con la seleccionada la última (centros a 7, 44 y 82 px del borde superior), no centrada en la caja. Fondo y banda ajustados a esa medida.

@@ -265,6 +265,20 @@ def build_wallpaper(tree):
     tree.write_layout('setting/wallpaper.json', page)
 
 
+AUDIO_SOURCES = (('speak', 'i-vol'), ('phone', 'i-cpl'), ('fm', 'i-cast'), ('aux', 'i-source'))
+AUDIO_PICTURES = {'speak': 'i-vol', 'phone': 'i-cpl', 'auxin': 'i-source'}
+
+
+def build_audio(tree):
+    """Output tabs (the code swaps tab_<x>.png for tab_<x>_sel.png on selection) and the big picture of each page."""
+    img = tree.path('img/audio')
+    for stem, icon in AUDIO_SOURCES:
+        for suffix, active in (('', False), ('_sel', True)):
+            assets.save(assets.audio_tab(icon, active), os.path.join(img, 'tab_%s%s.png' % (stem, suffix)))
+    for stem, icon in AUDIO_PICTURES.items():
+        assets.save(assets.source_picture(icon), os.path.join(img, stem + '.png'))
+
+
 THUMB = (152, 90)
 # white logo on transparent background; kept out of the repo
 LOGO = os.environ.get('UI_LOGO', 'work/ui/logo.png')
@@ -330,7 +344,17 @@ def build_settings(tree):
     for slider in ('sldBright', 'sldContrast', 'sldHue', 'sldSaturation'):
         el = find(page, slider)[0][1]
         x, y, _, h = (int(v) for v in el['pos'].split(','))
-        el['pos'] = '%d,%d,%d,%d' % (x, y, tree.image_size(el['bgimage'])[0], h)
+        el['pos'] = '%d,%d,%d,%d' % (148, y, tree.image_size(el['bgimage'])[0], h)
+    # labels and values keep a 20 px inset from the card edge
+    for label in ('label_3', 'label_4', 'label_5', 'label_6'):
+        el = find(page, label)[0][1]
+        y, h = (int(v) for v in el['pos'].split(',')[1::2])
+        place(page, label, '20,%d,124,%d' % (y, h), textalign='left|vcenter', textpad='0,0,0,0')
+    for value in ('lblBright', 'lblContrast', 'lblHue', 'lblSaturation'):
+        el = find(page, value)[0][1]
+        y, h = (int(v) for v in el['pos'].split(',')[1::2])
+        place(page, value, '%d,%d,48,%d' % (cw - 68, y, h), textalign='right|vcenter', textpad='0,0,0,0')
+    place(page, 'label_2', '20,8,400,40', textalign='left|vcenter', textpad='0,0,0,0')
     assets.save(assets.dialog_button(150, 56), os.path.join(img, 'default_btn.png'))
     place(page, 'btnDefault', '%d,326,150,56' % ((cw - 150) // 2))
     place(page, 'label_7', '%d,326,150,56' % ((cw - 150) // 2))
@@ -341,23 +365,16 @@ def build_settings(tree):
                ('rollerHour', 'label_5', 326, 60), ('rollerMinute', 'label_6', 394, 60))
     for roller, label, x, w in columns:
         place(page, roller, '%d,96,%d,147' % (x, w))
-        place(page, label, '%d,56,%d,36' % (x - 10, w + 20), textalign='center|vcenter')
-    # images drawn at exactly the box size: one glass column per roller, and a cover that dims the rows
-    # above and below the selected one
-    left, top, height = 66, 96, 147
-    width = columns[-1][2] + columns[-1][3] + 8 - left
-    picker = assets.transparent(width, height)
-    cover = assets.transparent(width, height)
-    band_h = 36
-    band_y = (height - band_h) // 2
-    for _, _, x, w in columns:
-        picker.alpha_composite(assets.glass(w, height, 14, 14, 6), (x - left, 0))
-        band = assets.with_mask(Image_new(w, band_h, theme.ACCENT, 70), assets.rounded_mask(w, band_h, 10))
-        picker.alpha_composite(band, (x - left, band_y))
-        cover.alpha_composite(Image_new(w, band_y, (5, 7, 11), 110), (x - left, 0))
-        cover.alpha_composite(Image_new(w, height - band_y - band_h, (5, 7, 11), 110), (x - left, band_y + band_h))
+        place(page, label, '%d,42,%d,36' % (x - 10, w + 20), textalign='center|vcenter')
+    # the roller shows 3 rows (visiblecnt) about 38 px apart, the selected one last; photo of 2026-12-13 measured
+    # row centres at 7, 44 and 82 px from the roller top, so the panel and its band are fitted to that, not to the box
+    left, top, height = 52, 82, 126
+    width = columns[-1][2] + columns[-1][3] + 12 - left
+    picker = assets.glass(width, height, 18, 16, 8)
+    band = assets.with_mask(Image_new(width - 12, 40, theme.ACCENT, 90), assets.rounded_mask(width - 12, 40, 12))
+    picker.alpha_composite(band, (6, 96 + 82 - top - 20))
     assets.save(picker, os.path.join(img, 'time_bg.png'))
-    assets.save(cover, os.path.join(img, 'time_bg1.png'))
+    assets.save(assets.transparent(width, height), os.path.join(img, 'time_bg1.png'))
     place(page, 'backgd_1', '%d,%d,%d,%d' % (left, top, width, height))
     place(page, 'bgdCover', '%d,%d,%d,%d' % (left, top, width, height))
     place(page, 'btnFormat', '0,284,%d,64' % cw)
@@ -633,6 +650,7 @@ def main():
     build_settings(tree)
     use_row_images(tree, SETTINGS_CONTENT[2])
     build_wallpaper(tree)
+    build_audio(tree)
     build_boot_logo(tree)
     update_lang(tree)
     check_layouts(Tree(args.base), tree)
