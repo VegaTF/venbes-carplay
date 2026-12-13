@@ -113,14 +113,16 @@ def build_headbar(tree):
     data = tree.layout('headbar/headbar.json')
     data['attribute']['pos'] = '0,0,%d,%d' % (theme.SCREEN_W, theme.BAR_H)
     place(data, 'backgd_1', '0,0,%d,%d' % (theme.SCREEN_W, theme.BAR_H))
-    place(data, 'btn_return', '16,0,%d,%d' % (theme.NAV_W, theme.BAR_H))
-    place(data, 'btn_home', '80,0,%d,%d' % (theme.NAV_W, theme.BAR_H))
+    # top right: in landscape CarPlay keeps its own sidebar on the left, and the bar floats over it
+    place(data, 'btn_return', '%d,0,%d,%d' % (theme.SCREEN_W - 16 - 2 * theme.NAV_W, theme.NAV_W, theme.BAR_H))
+    place(data, 'btn_home', '%d,0,%d,%d' % (theme.SCREEN_W - 16 - theme.NAV_W, theme.NAV_W, theme.BAR_H))
     # no RTC battery: the clock is wrong after every power cut, so the owner chose not to show it (2026-12-13)
     hide(data, 'label_date_time')
     hide(data, 'label_week_day')
     for key, el in data.items():
         name = el.get('name', '') if isinstance(el, dict) else ''
-        if name.startswith(('imgview_', 'backgd_')) and name != 'backgd_1' or name == 'btn_vol':
+        # btn_bright is an invisible touch area: over CarPlay a tap there toggled day/night mode
+        if name.startswith(('imgview_', 'backgd_')) and name != 'backgd_1' or name in ('btn_vol', 'btn_bright'):
             hide(data, name)
     tree.write_layout('headbar/headbar.json', data)
 
