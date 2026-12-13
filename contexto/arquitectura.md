@@ -334,3 +334,9 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - Fondo de pantalla por defecto: `img/setting/bg0.jpg` (1024×600, JPEG baseline); miniaturas `small_bgN.png` 200×118.
 - Ajustes, barra superior, menú desplegable, diálogos y textos nuevos arrancan y se ven en pantalla (prueba v2). Pestaña seleccionada: la imagen opaca tapaba la etiqueta; ahora es translúcida.
 - Imagen candidata `work/pack/ui_repack.bin`, ROOTFS SHA-256 `4171ce2898a48df47f2ade147de35a87caa628157497da3a690e23e11b37628d` (sustituye al hash anterior, que colgaba).
+- **Texto de la pestaña seleccionada**: `leopard.mod` lo pinta `#0055ff` y el resto `#ffffff` (cadenas fijas, `ui_tabhost set_check_lbl_color`). La imagen de selección tiene que ser clara.
+- **Pestañas de Audio**: el código cambia a `img/audio/tab_*_sel.png` al seleccionar; no basta con `checkedimg` del layout.
+- **Sobre el vídeo de CarPlay** la capa de interfaz se ve con los rellenos translúcidos lavados a blanco (fotos 2026-12-13): lo que flota sobre CarPlay (barra superior) va opaco.
+- **Arranque**: `res/stalogo0..4.bin` (JPEG 800×480) son los 5 fotogramas de `startup_ani_total_frame` (100 ms cada uno). Más fotogramas o más tiempo exige tocar `sys_config.fex` en bootA (fuera de la ROOTFS): pendiente.
+- **Carga de CarPlay**: la dibuja `carplay.mod` por código (cadena "Loading"), no hay layout ni imagen; cambiarla exige parchear el binario: pendiente.
+- Imagen candidata actual: ROOTFS SHA-256 `41fb529a36e8e2e9fff35086c8159b9a74790d02ac97ae8cfc19b195f432f36c`.
