@@ -132,6 +132,59 @@ def slider_parts(tree, folder, width):
     assets.save(assets.slider_knob(), os.path.join(img, 'sl_p.png'))
 
 
+def build_link(tree):
+    """Phone-link page and the overlay shown over CarPlay (its stock layout was drawn for a 1024x600 panel)."""
+    img = tree.path('img/link')
+    for stem, icon in (('cpl', 'i-cpl'), ('ios', 'i-cast'), ('aoa', 'i-aa'), ('adr', 'i-cast')):
+        assets.save(assets.phone_tile(icon, 99, 173), os.path.join(img, stem + '.png'))
+    assets.save(assets.dialog_button(121, 48), os.path.join(img, 'btn_switch.png'))
+
+    w, h = theme.SCREEN_W, theme.SCREEN_H
+    side, gap, top = 136, 40, 96
+    left = (w - 3 * side - 2 * gap) // 2
+    assets.save(assets.scrim(w, h, alpha=200, top=0), os.path.join(img, 'bg.png'))
+    for stem, icon in (('return', 'i-home'), ('close_screen', 'i-screen'), ('speak', 'i-vol'), ('mute', 'i-mute')):
+        assets.save(assets.action_tile(icon, side), os.path.join(img, stem + '.png'))
+        if stem in ('return', 'close_screen'):
+            assets.save(assets.action_tile(icon, side, pressed=True), os.path.join(img, stem + '_sel.png'))
+    bar_w, bar_h, bar_y = 600, 72, top + side + 56
+    assets.save(assets.sheet(bar_w, bar_h), os.path.join(img, 'vol_bg.png'))
+    for stem, icon in (('left_speak', 'i-vol'), ('left_mute', 'i-mute')):
+        assets.save(assets.icon_only(icon, 30, box=bar_h), os.path.join(img, stem + '.png'))
+    track_w = bar_w - bar_h - 84
+    assets.save(assets.bar_track(track_w, 26), os.path.join(img, 'slid_bg.png'))
+    assets.save(assets.knob(26), os.path.join(img, 'slid_flag.png'))
+
+    data = tree.layout('link/link_dlg.json')
+    data['attribute']['pos'] = '0,0,%d,%d' % (w, h)
+    bar_x = (w - bar_w) // 2
+    place(data, 'backgd_2', '0,0,%d,%d' % (w, h))
+    place(data, 'btnBgd', '0,0,%d,%d' % (w, h))
+    hide(data, 'lblTime')
+    place(data, 'btnReturn', '%d,%d,%d,%d' % (left, top, side, side))
+    place(data, 'btnClose', '%d,%d,%d,%d' % (left + side + gap, top, side, side))
+    place(data, 'bgdMute', '%d,%d,%d,%d' % (left + 2 * (side + gap), top, side, side))
+    place(data, 'btnMute', '%d,%d,%d,%d' % (left + 2 * (side + gap), top, side, side))
+    place(data, 'bgdVolume', '%d,%d,%d,%d' % (bar_x, bar_y, bar_w, bar_h))
+    place(data, 'bgdSpk', '%d,%d,%d,%d' % (bar_x, bar_y, bar_h, bar_h))
+    place(data, 'sldVolume', '%d,%d,%d,26' % (bar_x + bar_h, bar_y + (bar_h - 26) // 2, track_w))
+    place(data, 'lblVolume', '%d,%d,64,40' % (bar_x + bar_w - 76, bar_y + (bar_h - 40) // 2))
+    tree.write_layout('link/link_dlg.json', data)
+
+
+def build_bt_extras(tree):
+    """Bluetooth music placeholder cover and the call-type badge, which the generic skin pass leaves stock."""
+    img = tree.path('img/bt')
+    cover = assets.transparent(160, 160)
+    disc = assets.glass(148, 148, 74, 26, 10, line=44)
+    cover.alpha_composite(disc, (6, 6))
+    assets.paste_center(cover, assets.svgicons.draw_icon('i-bt', 56), 80, 80)
+    assets.save(cover, os.path.join(img, 'icon.png'))
+    badge = assets.dialog_button(179, 49)
+    assets.paste_center(badge, assets.svgicons.draw_icon('i-phone', 24), 28, 24)
+    assets.save(badge, os.path.join(img, 'call_type.png'))
+
+
 def build_pullmenu(tree):
     img = tree.path('img/pullmenu')
     assets.save(assets.pull_background(), os.path.join(img, 'bgd.png'))
@@ -851,6 +904,8 @@ def main():
     print('restyled', skin.skin_all(tree.root), 'images')
     build_headbar(tree)
     build_desktop(tree)
+    build_link(tree)
+    build_bt_extras(tree)
     build_pullmenu(tree)
     build_dialogs(tree)
     build_notices(tree)

@@ -307,3 +307,34 @@ def source_picture(icon, w=800, h=480, cx=400, cy=200):
     img.alpha_composite(disc, (cx - d // 2, cy - d // 2))
     paste_center(img, svgicons.draw_icon(icon, 84, stroke=1.6), cx, cy)
     return img
+
+
+def action_tile(icon, side, pressed=False, active=False):
+    """Square glass button with a centred icon; accent fill when pressed or when it shows an active state."""
+    img = glass(side, side, side // 4, 30 if pressed else 16, 18 if pressed else 7, line=40)
+    if pressed or active:
+        img.alpha_composite(with_mask(Image.new('RGBA', (side, side), theme.ACCENT_2 + (255,)), rounded_mask(side, side, side // 4)))
+    paste_center(img, svgicons.draw_icon(icon, side * 2 // 5), side / 2, side / 2)
+    return img
+
+
+def phone_tile(icon, w, h):
+    """Tall glass card for a phone-link mode: icon in a glass badge, the label is a separate text element."""
+    img = glass(w, h, 24, 18, 6)
+    badge = glass(64, 64, 20, 30, 16)
+    img.alpha_composite(badge, ((w - 64) // 2, (h - 64) // 2))
+    paste_center(img, svgicons.draw_icon(icon, 36), w / 2, h / 2)
+    return img
+
+
+def bar_track(w, h, bar=8):
+    """Slider track drawn inside a taller widget box: a thin rounded bar centred vertically."""
+    img = transparent(w, h)
+    img.alpha_composite(with_mask(Image.new('RGBA', (w, bar), (255, 255, 255, 56)), rounded_mask(w, bar, bar // 2)), (0, (h - bar) // 2))
+    return img
+
+
+def knob(side):
+    img = transparent(side, side)
+    img.alpha_composite(with_mask(Image.new('RGBA', (side, side), (255, 255, 255, 255)), rounded_mask(side, side, side // 2)))
+    return img
