@@ -342,3 +342,12 @@ Direcciones del segmento (base `0xe9200000`). El callback `__cb_cpl` (`e921fde4`
 - Imagen candidata actual: ver `contexto/tareas.md`.
 - **Botones de multimedia** (`music`, `bt`, `explorer`, `audio`): son mosaicos opacos con brillo cian; la regla de "foto" los dejaba intactos. Se restilan siempre, salvo las ilustraciones (`icon`, `album`...).
 - **Rueda de hora** (`roller`, `visiblecnt 3`, `linespace 16`): en la pantalla se ven 3 filas a ~38 px y la seleccionada es la del medio (centros a ~105, 145 y 183 px de la página); debajo de la tercera no pinta nada. Fondo y banda ajustados a esa medida.
+
+## Auditoría de ajustes (2026-12-13, leído en el código y en `setting.bin` leído por FEL)
+- `setting.bin` guarda bien (CRC correcto): Pantalla > Brillo 6 (`app0 +0x34`), fondo, pista en reproducción, etc. El fallo es de aplicación al arrancar, no de guardado.
+- Secciones por app (offset en el archivo): 0=0x40, 1=0x140, 2=0x158, 3=0x2728, 4=0x275c, 5=0x2780, 6=0x283c, 7=0x27a4, 9=0x2864, 10=0x2884, 11=0x28a8, 13=0x2918; valores de fábrica en 0x2938.
+- `app_config power_off_save_memory`: **0 = recordar**. Con 1, cada arranque llama a `FUN_e9219e54`, que restaura fábrica (`slot 0x40`) y aplica. No cambiar.
+- Al arrancar solo se aplican retroiluminación (`+0x20`) y volumen. Brillo/contraste/tono/saturación de Pantalla (`+0x34..+0x40`, slots 0xb0/0xc0/0xd0/0xe0, `+0xb1` slot 0x120) no. El gancho anterior reaplicaba `+0x20`, no el campo que movía el propietario: por eso "nada".
+- Gancho v2 (`scripts/hooks/applets_late_apply.S`): reaplica esos campos y la retroiluminación 3 veces tras 300 ticks. Compilado, sin integrar en la imagen ni probar.
+- Fecha: sin RTC con pila; el iPhone la fija al conectar. Restaurar la última hora guardada daría una hora falsa hasta conectar: pendiente de decisión.
+- 20 fps: LVGL 8.3, temporizador de refresco a 20 ms (`lv_disp_drv_register`, `e182dda2 li a1,0x14`) y el bucle de la interfaz no duerme. Hipótesis: el límite es el coste de dibujo por CPU (mezcla alfa de imágenes grandes). Sin medir.
